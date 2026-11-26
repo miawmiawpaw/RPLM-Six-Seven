@@ -3,7 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useKeranjang } from '../context/CartContext';
 import { api } from '../api/client';
 import { rupiah, hariIniIso, durasiHari } from '../utils/format';
+import { fotoPaket } from '../utils/fotoProduk';
 import PemilihTanggal from '../components/PemilihTanggal';
+import { IkonKeranjang, IkonKurang, IkonPanahKanan, IkonSampah, IkonTambah, IkonTenda } from '../components/Ikon';
 
 /**
  * Keranjang — REQ-4.2.7.
@@ -44,6 +46,10 @@ export default function Keranjang() {
   function hapusDenganUndo(b) {
     hapus(b.tipe, b.id);
     setTerhapus(b);
+  }
+
+  function tanganiKosongkan() {
+    if (window.confirm('Kosongkan seluruh keranjang?')) kosongkan();
   }
 
   const pesanUndo = terhapus && (
@@ -120,10 +126,14 @@ export default function Keranjang() {
       <section className="halaman">
         <h1>Keranjang</h1>
         {pesanUndo}
-        <p className="pesan-kosong">Keranjang Anda masih kosong.</p>
-        <Link to="/katalog" className="tombol-utama">
-          Lihat katalog
-        </Link>
+        <div className="krj-kosong">
+          <span className="krj-kosong-ikon"><IkonKeranjang ukuran="xl" /></span>
+          <p className="pesan-kosong">Keranjang Anda masih kosong.</p>
+          <p className="krj-kosong-bantu">Pilih alat atau paket sewa, lalu atur tanggalnya di sini.</p>
+          <Link to="/katalog" className="tombol-utama">
+            Lihat katalog
+          </Link>
+        </div>
       </section>
     );
   }
@@ -131,110 +141,129 @@ export default function Keranjang() {
   return (
     <section className="halaman">
       <h1>Keranjang</h1>
-      {pesanUndo}
       <p className="catatan-kecil">{totalItem} unit dalam keranjang</p>
+      {pesanUndo}
 
-      <div className="blok-tanggal">
-        <h2>Tanggal sewa</h2>
-        <PemilihTanggal
-          mulai={tanggalMulai}
-          selesai={tanggalSelesai}
-          minMulai={hariIniIso()}
-          onBerubah={({ mulai, selesai }) => {
-            setTanggalMulai(mulai);
-            setTanggalSelesai(selesai);
-          }}
-        />
-        {hari > 0 && <p>Durasi: {hari} hari</p>}
-      </div>
-
-      <table className="tabel">
-        <thead>
-          <tr>
-            <th>Alat</th>
-            <th>Tarif / hari</th>
-            <th>Jumlah</th>
-            <th>Subtotal</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
+      <div className="krj">
+        <ul className="krj-daftar">
           {baris.map((b) => {
             const kurang = kekurangan.find((k) => k.nama === b.nama);
+            const foto = b.tipe === 'BUNDLE' ? fotoPaket(b.nama) : b.foto;
             return (
-              <tr key={`${b.tipe}:${b.id}`} className={kurang ? 'baris-bermasalah' : ''}>
-                <td>
-                  {b.tipe === 'ITEM' ? (
-                    <Link to={`/katalog/${b.id}`}>{b.nama}</Link>
-                  ) : (
-                    <span>{b.nama} (paket)</span>
-                  )}
+              <li key={`${b.tipe}:${b.id}`} className={kurang ? 'krj-item krj-item-masalah' : 'krj-item'}>
+                <div className="krj-foto">
+                  {foto ? <img src={foto} alt="" width="88" height="88" loading="lazy" /> : <IkonTenda ukuran="xl" />}
+                </div>
+
+                <div className="krj-info">
+                  <h2>
+                    {b.tipe === 'ITEM' ? <Link to={`/katalog/${b.id}`}>{b.nama}</Link> : b.nama}
+                  </h2>
+                  <p>
+                    {b.tipe === 'BUNDLE' && <span className="krj-lencana">Paket</span>}
+                    {rupiah(b.harga)} / hari
+                  </p>
                   {kurang && (
-                    <p className="pesan-galat kecil">
+                    <p className="pesan-galat kecil" role="alert">
                       Hanya {kurang.tersedia} unit tersedia pada tanggal ini.
                     </p>
                   )}
-                </td>
-                <td>{rupiah(b.harga)}</td>
-                <td>
-                  <input
-                    type="number"
-                    name="kuantitas"
-                    inputMode="numeric"
-                    min="1"
-                    value={b.kuantitas}
-                    onChange={(e) => ubahKuantitas(b.tipe, b.id, Number(e.target.value))}
-                    aria-label={`Jumlah ${b.nama}`}
-                  />
-                </td>
-                <td>{rupiah(b.harga * b.kuantitas * (hari || 1))}</td>
-                <td>
-                  <button
-                    type="button"
-                    className="tombol-hapus"
-                    onClick={() => hapusDenganUndo(b)}
-                    aria-label={`Hapus ${b.nama}`}
-                  >
-                    Hapus
+                </div>
+
+                <p className="krj-subtotal">
+                  <strong>{rupiah(b.harga * b.kuantitas * (hari || 1))}</strong>
+                  {hari > 0 && <small>{b.kuantitas} unit × {hari} hari</small>}
+                </p>
+
+                <div className="krj-kontrol">
+                  <div className="det-stepper" role="group" aria-label={`Jumlah ${b.nama}`}>
+                    <button
+                      type="button"
+                      aria-label={`Kurangi jumlah ${b.nama}`}
+                      disabled={b.kuantitas <= 1}
+                      onClick={() => ubahKuantitas(b.tipe, b.id, b.kuantitas - 1)}
+                    >
+                      <IkonKurang />
+                    </button>
+                    <input
+                      type="number"
+                      name="kuantitas"
+                      inputMode="numeric"
+                      min="1"
+                      value={b.kuantitas}
+                      onChange={(e) => ubahKuantitas(b.tipe, b.id, Math.max(1, Number(e.target.value) || 1))}
+                      aria-label={`Jumlah ${b.nama}`}
+                    />
+                    <button type="button" aria-label={`Tambah jumlah ${b.nama}`} onClick={() => ubahKuantitas(b.tipe, b.id, b.kuantitas + 1)}>
+                      <IkonTambah />
+                    </button>
+                  </div>
+
+                  <button type="button" className="krj-hapus" onClick={() => hapusDenganUndo(b)} aria-label={`Hapus ${b.nama}`}>
+                    <IkonSampah ukuran="sm" /> Hapus
                   </button>
-                </td>
-              </tr>
+                </div>
+              </li>
             );
           })}
-        </tbody>
-      </table>
+        </ul>
 
-      <div className="ringkasan-keranjang">
-        {hari > 0 ? (
-          <p className="total-besar">
-            Perkiraan total: <strong>{rupiah(perkiraanTotal * hari)}</strong>
+        <aside className="krj-ringkasan" aria-label="Ringkasan sewa">
+          <h2>Ringkasan sewa</h2>
+
+          <div className="krj-tanggal">
+            <span className="det-label">TANGGAL SEWA</span>
+            <PemilihTanggal
+              mulai={tanggalMulai}
+              selesai={tanggalSelesai}
+              minMulai={hariIniIso()}
+              onBerubah={({ mulai, selesai }) => {
+                setTanggalMulai(mulai);
+                setTanggalSelesai(selesai);
+              }}
+            />
+          </div>
+
+          {hari > 0 ? (
+            <dl className="det-rincian">
+              <div>
+                <dt>Durasi</dt>
+                <dd>{hari} hari</dd>
+              </div>
+              <div>
+                <dt>Jumlah unit</dt>
+                <dd>{totalItem}</dd>
+              </div>
+              <div className="det-total">
+                <dt>Perkiraan total</dt>
+                <dd>{rupiah(perkiraanTotal * hari)}</dd>
+              </div>
+            </dl>
+          ) : (
+            <p className="krj-bantu">Pilih tanggal sewa untuk melihat perkiraan total.</p>
+          )}
+
+          <p className="det-bantu">
+            Nilai akhir dihitung ulang oleh server saat checkout, memakai tarif yang berlaku pada saat itu.
           </p>
-        ) : (
-          <p>Pilih tanggal sewa untuk melihat perkiraan total.</p>
-        )}
 
-        <p className="catatan-kecil">
-          Nilai akhir dihitung ulang oleh server saat checkout, memakai tarif yang berlaku pada
-          saat itu.
-        </p>
+          {galat && (
+            <p className="pesan-galat" role="alert">
+              {galat}
+            </p>
+          )}
 
-        {galat && (
-          <p className="pesan-galat" role="alert">
-            {galat}
-          </p>
-        )}
-
-        <div className="aksi-keranjang">
-          <button type="button" className="tombol-utama" onClick={lanjutCheckout} disabled={memeriksa}>
-            Lanjut ke checkout
+          <button type="button" className="tombol-utama det-aksi" onClick={lanjutCheckout} disabled={memeriksa}>
+            Lanjut ke checkout <IkonPanahKanan ukuran="sm" />
           </button>
-          <button type="button" className="tombol-sekunder" onClick={kosongkan}>
-            Kosongkan keranjang
-          </button>
-          <Link to="/katalog" className="tombol-sekunder">
-            Tambah alat lain
-          </Link>
-        </div>
+
+          <div className="krj-tautan">
+            <Link to="/katalog">Tambah alat lain</Link>
+            <button type="button" className="krj-bahaya" onClick={tanganiKosongkan}>
+              Kosongkan keranjang
+            </button>
+          </div>
+        </aside>
       </div>
     </section>
   );

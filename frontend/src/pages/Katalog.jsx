@@ -300,7 +300,7 @@ export default function Katalog() {
                                 <Link to={`/katalog/${alat.item_id}${queryDetail}`} className="kat-tombol-garis">
                                   Detail
                                 </Link>
-                                {bolehPesan && tombolKeranjang({ tipe: 'ITEM', id: alat.item_id, nama: alat.nama, harga: alat.tarif_harian }, alat.tersedia == null || alat.tersedia > 0)}
+                                {bolehPesan && tombolKeranjang({ tipe: 'ITEM', id: alat.item_id, nama: alat.nama, harga: alat.tarif_harian, foto: (alat.media || []).find((m) => m.tipe === 'FOTO')?.url },alat.tersedia == null || alat.tersedia > 0)}
                               </div>
                             ) : (
                               <p className="status-habis">Tidak dapat disewa ({alat.status_kondisi})</p>

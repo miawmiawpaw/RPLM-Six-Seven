@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   ShoppingCartSimple,
   Tag,
+  Trash,
   Tent,
   X,
 } from '@phosphor-icons/react';
@@ -57,4 +58,5 @@ export const IkonPanci = buat(CookingPot);
 export const IkonKasur = buat(Bed);
 export const IkonPerisai = buat(ShieldCheck);
 export const IkonHarga = buat(Tag);
+export const IkonSampah = buat(Trash);
 export const IkonHeadset = buat(Headset);

@@ -78,6 +78,7 @@ export default function DetailAlat() {
       id: alat.item_id,
       nama: alat.nama,
       harga: alat.tarif_harian,
+      foto: foto[0]?.url,
       kuantitas,
     });
 

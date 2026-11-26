@@ -1275,7 +1275,6 @@ textarea {
   top: 84px;
 }
 
-.aksi-keranjang,
 .aksi-laporan,
 .aksi-formulir,
 .aksi-tugas {
@@ -1957,3 +1956,51 @@ svg.ph, [class^="ph-"] { flex: none; }
 @media (prefers-reduced-motion: reduce) {
   .landing-heading > a:hover svg, .landing-category:hover strong svg { transform: none; }
 }
+
+/* ─── Keranjang ────────────────────────────────────────────────────────────────
+   Daftar kartu + ringkasan di samping. Stepper, rincian, dan tombol utama memakai
+   komponen Detail Alat (.det-stepper, .det-rincian, .det-aksi) agar konsisten. */
+.krj { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; margin-top: 16px; }
+.krj-daftar { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.krj-item { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; grid-template-areas: "foto info subtotal" "foto kontrol kontrol"; gap: 8px 16px; padding: 16px; border: 1px solid #dfe3d6; border-radius: 20px; background: #fff; }
+.krj-item-masalah { border-color: #d9a29b; background: #fdf3f1; }
+.krj-foto { grid-area: foto; display: grid; place-items: center; width: 88px; height: 88px; border-radius: 14px; background: #eef1e8; color: #515b47; overflow: hidden; }
+.krj-foto img { width: 100%; height: 100%; object-fit: cover; }
+.krj-info { grid-area: info; min-width: 0; }
+.krj-info h2 { margin: 0; font: 600 16px/24px 'Plus Jakarta Sans', sans-serif; }
+.krj-info h2 a { color: inherit; text-decoration: none; }
+.krj-info h2 a:hover { color: #415325; text-decoration: underline; text-underline-offset: 3px; }
+.krj-info p { display: flex; align-items: center; gap: 8px; margin: 2px 0 0; color: #515b47; font-size: 14px; line-height: 20px; }
+.krj-info .pesan-galat { margin-top: 8px; }
+.krj-lencana { padding: 2px 8px; border-radius: 8px; background: #e9ece3; color: #1d2618; font: 600 12px/16px Inter, sans-serif; }
+.krj-subtotal { grid-area: subtotal; display: grid; justify-items: end; align-content: start; margin: 0; text-align: right; }
+.krj-subtotal strong { font: 600 16px/24px 'Plus Jakarta Sans', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.krj-subtotal small { color: #515b47; font-size: 12px; line-height: 16px; white-space: nowrap; }
+.krj-kontrol { grid-area: kontrol; display: flex; align-items: center; justify-content: space-between; gap: 12px; align-self: end; }
+.krj-hapus, .krj-bahaya { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: #8a2a21; font: 500 14px/20px Inter, sans-serif; cursor: pointer; }
+.krj-hapus:hover, .krj-bahaya:hover { background: #f6e1de; }
+.krj-hapus:focus-visible, .krj-bahaya:focus-visible { outline: 2px solid #8a2a21; outline-offset: 2px; }
+.krj-ringkasan { position: sticky; top: 104px; display: grid; gap: 16px; padding: 24px; border: 1px solid #858f79; border-radius: 24px; background: #fff; }
+.krj-ringkasan h2 { margin: 0; font: 600 20px/28px 'Plus Jakarta Sans', sans-serif; }
+.krj-tanggal .det-label { display: block; margin: 0 0 8px; }
+.krj-ringkasan .pemilih-tanggal { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.krj-bantu { margin: 0; padding: 16px; border-radius: 16px; background: #eef1e8; color: #515b47; font-size: 14px; line-height: 20px; }
+.krj-ringkasan .pesan-galat { margin: 0; }
+.krj-tautan { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.krj-tautan a { display: inline-flex; align-items: center; min-height: 44px; color: #415325; font: 600 14px/20px Inter, sans-serif; text-underline-offset: 3px; }
+.krj-kosong { display: grid; justify-items: center; gap: 8px; max-width: 420px; margin: 48px auto; padding: 40px 24px; border: 1px dashed #b7bfa9; border-radius: 24px; text-align: center; }
+.krj-kosong-ikon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #eef1e8; color: #415325; }
+.krj-kosong .pesan-kosong { margin: 8px 0 0; font: 600 18px/28px 'Plus Jakarta Sans', sans-serif; color: #1d2618; }
+.krj-kosong-bantu { margin: 0 0 16px; color: #515b47; font-size: 14px; line-height: 20px; }
+@media (max-width: 960px) {
+  .krj { grid-template-columns: 1fr; gap: 24px; }
+  .krj-ringkasan { position: static; }
+}
+@media (max-width: 520px) {
+  .krj-item { grid-template-columns: 72px minmax(0, 1fr); grid-template-areas: "foto info" "foto subtotal" "kontrol kontrol"; padding: 12px; }
+  .krj-foto { width: 72px; height: 72px; }
+  .krj-subtotal { justify-items: start; text-align: left; }
+}
+/* Kartu keranjang sudah membawa kotaknya sendiri; jangan menumpuk kotak lagi di dalamnya. */
+.krj-kosong .pesan-kosong { padding: 0; border: 0; background: none; }
+.krj-info .pesan-galat { padding: 0; border: 0; background: none; font: 500 14px/20px Inter, sans-serif; color: #8a2a21; }
