@@ -1189,32 +1189,12 @@ textarea {
   margin: 0;
 }
 
-.tata-detail,
 .tata-checkout,
 .tata-detail-pesanan {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
   gap: var(--jarak);
   align-items: start;
-}
-
-.galeri .gambar-utama {
-  width: 100%;
-  border-radius: var(--radius);
-  border: 1px solid var(--garis);
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-}
-
-.tanpa-gambar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  aspect-ratio: 4 / 3;
-  background: #eef2f0;
-  border: 1px solid var(--garis);
-  border-radius: var(--radius);
-  color: var(--teks-lembut);
 }
 
 .blok-sewa {
@@ -1500,7 +1480,6 @@ textarea {
 /* ─── Layar kecil ──────────────────────────────────────────────────────────── */
 
 @media (max-width: 820px) {
-  .tata-detail,
   .tata-checkout,
   .tata-detail-pesanan {
     grid-template-columns: 1fr;
