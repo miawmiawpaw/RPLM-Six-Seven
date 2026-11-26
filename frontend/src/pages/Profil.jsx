@@ -1,49 +1,47 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, LABEL_PERAN, PERAN } from '../context/AuthContext';
 import { api } from '../api/client';
-import { tanggalJam, labelStatus } from '../utils/format';
+import { IkonCentang, IkonPanahKanan } from '../components/Ikon';
 
 /**
  * Profil pengguna — REQ-4.1.6.
  *
  * Inilah sumber data penyewa yang dipakai saat checkout: pelanggan mengisi sekali di
- * sini, lalu tidak diminta mengetik ulang. Kolom alamat dan nomor telepon karena itu
- * dibuat cukup lengkap sejak awal.
+ * sini, lalu tidak diminta mengetik ulang. Yang dapat diubah hanya nama dan nomor
+ * telepon, sesuai yang diterima dan disimpan backend (PATCH /auth/me).
  */
 export default function Profil() {
-  const { pengguna, perbaruiProfil } = useAuth();
+  const { perbaruiProfil } = useAuth();
 
-  const [formulir, setFormulir] = useState({
-    nama: '',
-    nomor_telepon: '',
-    alamat: '',
-    nomor_identitas: '',
-  });
+  const [profil, setProfil] = useState(null);
+  const [formulir, setFormulir] = useState({ nama: '', nomor_telepon: '' });
+  const [tersimpan, setTersimpan] = useState({ nama: '', nomor_telepon: '' });
   const [memuat, setMemuat] = useState(true);
+  const [galatMuat, setGalatMuat] = useState(null);
   const [galat, setGalat] = useState(null);
-  const [pesan, setPesan] = useState(null);
+  const [berhasil, setBerhasil] = useState(false);
   const [menyimpan, setMenyimpan] = useState(false);
 
   // Ambil profil terbaru dari server, bukan hanya dari localStorage — data di
   // penyimpanan lokal bisa tertinggal bila profil diubah dari perangkat lain.
-  useEffect(() => {
+  const muat = useCallback(() => {
     let dibatalkan = false;
+    setMemuat(true);
+    setGalatMuat(null);
 
     api.auth
       .saya()
       .then((hasil) => {
         if (dibatalkan) return;
         const p = hasil.data.pengguna;
-        setFormulir({
-          nama: p.nama || '',
-          nomor_telepon: p.nomor_telepon || '',
-          alamat: p.alamat || '',
-          nomor_identitas: p.nomor_identitas || '',
-        });
+        const nilai = { nama: p.nama || '', nomor_telepon: p.nomor_telepon || '' };
+        setProfil(p);
+        setFormulir(nilai);
+        setTersimpan(nilai);
       })
       .catch((err) => {
-        if (!dibatalkan) setGalat(err.message);
+        if (!dibatalkan) setGalatMuat(err.message);
       })
       .finally(() => {
         if (!dibatalkan) setMemuat(false);
@@ -54,15 +52,28 @@ export default function Profil() {
     };
   }, []);
 
+  useEffect(() => muat(), [muat]);
+
+  const berubah = formulir.nama !== tersimpan.nama || formulir.nomor_telepon !== tersimpan.nomor_telepon;
+
+  function ubah(kolom, nilai) {
+    setFormulir((f) => ({ ...f, [kolom]: nilai }));
+    setBerhasil(false);
+  }
+
   async function simpan(e) {
     e.preventDefault();
     setGalat(null);
-    setPesan(null);
+    setBerhasil(false);
     setMenyimpan(true);
 
     try {
-      await perbaruiProfil(formulir);
-      setPesan({ jenis: 'sukses', teks: 'Profil berhasil diperbarui.' });
+      const baru = await perbaruiProfil(formulir);
+      const nilai = { nama: baru.nama || '', nomor_telepon: baru.nomor_telepon || '' };
+      setProfil((p) => ({ ...p, ...baru }));
+      setFormulir(nilai);
+      setTersimpan(nilai);
+      setBerhasil(true);
     } catch (err) {
       setGalat(err.message);
     } finally {
@@ -72,38 +83,42 @@ export default function Profil() {
 
   if (memuat) return <section className="halaman"><p role="status">Memuat profil…</p></section>;
 
+  if (!profil) {
+    return (
+      <section className="halaman prf">
+        <h1>Profil Saya</h1>
+        <div className="prf-kartu">
+          <p className="pesan-galat" role="alert">{galatMuat || 'Profil tidak dapat dimuat.'}</p>
+          <button type="button" className="tombol-sekunder" onClick={muat}>Coba lagi</button>
+        </div>
+      </section>
+    );
+  }
+
+  const inisial = (profil.nama || '?').trim().charAt(0).toUpperCase();
+  const pelanggan = profil.role === PERAN.PELANGGAN;
+
   return (
-    <section className="halaman halaman-sempit">
+    <section className="halaman prf">
       <h1>Profil Saya</h1>
 
-      <section className="blok">
-        <h2>Informasi akun</h2>
-        <dl className="daftar-data">
-          <dt>Email</dt>
-          <dd>{pengguna?.email}</dd>
-          <dt>Peran</dt>
-          <dd>{pengguna?.role}</dd>
-          <dt>Status email</dt>
-          <dd>
-            {pengguna?.email_terverifikasi ? (
-              <span className="status-tersedia">Terverifikasi</span>
-            ) : (
-              <span className="status-habis">Belum terverifikasi</span>
-            )}
-          </dd>
-        </dl>
-        {/* Email tidak dapat diubah sendiri: email adalah identitas login dan
-            sasaran pemulihan kata sandi. Perubahan harus lewat petugas. */}
-        <p className="catatan-kecil">
-          Email dan peran tidak dapat diubah sendiri. Hubungi petugas bila perlu diubah.
-        </p>
-      </section>
+      <div className="prf-kartu prf-identitas">
+        <span className="prf-avatar" aria-hidden="true">{inisial}</span>
+        <div className="prf-identitas-teks">
+          <p className="prf-nama">{profil.nama}</p>
+          <p className="prf-email">{profil.email}</p>
+          <p className="prf-lencana">
+            <span className="det-lencana">{LABEL_PERAN[profil.role] || profil.role}</span>
+            <span className={profil.email_terverifikasi ? 'det-status' : 'det-status det-status-habis'}>
+              {profil.email_terverifikasi ? 'Email terverifikasi' : 'Email belum terverifikasi'}
+            </span>
+          </p>
+        </div>
+      </div>
 
-      <form onSubmit={simpan} className="formulir">
-        <h2>Data penyewa</h2>
-        <p className="catatan-kecil">
-          Data ini otomatis dipakai saat Anda checkout dan saat serah-terima alat.
-        </p>
+      <form onSubmit={simpan} className="prf-kartu prf-form">
+        <h2>{pelanggan ? 'Data penyewa' : 'Data diri'}</h2>
+        {pelanggan && <p className="prf-bantu">Data ini otomatis dipakai saat Anda checkout dan saat serah-terima alat.</p>}
 
         <label>
           Nama lengkap
@@ -112,7 +127,7 @@ export default function Profil() {
             name="nama"
             autoComplete="name"
             value={formulir.nama}
-            onChange={(e) => setFormulir({ ...formulir, nama: e.target.value })}
+            onChange={(e) => ubah('nama', e.target.value)}
             minLength={2}
             required
           />
@@ -126,37 +141,18 @@ export default function Profil() {
             inputMode="tel"
             autoComplete="tel"
             value={formulir.nomor_telepon}
-            onChange={(e) => setFormulir({ ...formulir, nomor_telepon: e.target.value })}
+            onChange={(e) => {
+              e.target.setCustomValidity('');
+              ubah('nomor_telepon', e.target.value);
+            }}
+            onInvalid={(e) => e.target.setCustomValidity(e.target.validity.valueMissing ? 'Nomor telepon wajib diisi.' : 'Gunakan format 08xx atau +628xx.')}
             placeholder="08123456789"
             pattern="(\+62|62|0)8[0-9]{7,13}"
             title="Format: 08xx atau +628xx"
+            aria-describedby="prf-telepon-bantu"
             required
           />
-        </label>
-
-        <label>
-          Nomor identitas (KTP/KTM)
-          <input
-            type="text"
-            name="nomor_identitas"
-            autoComplete="off"
-            spellCheck={false}
-            value={formulir.nomor_identitas}
-            onChange={(e) => setFormulir({ ...formulir, nomor_identitas: e.target.value })}
-            placeholder="Opsional — ditunjukkan saat pengambilan alat"
-          />
-        </label>
-
-        <label>
-          Alamat
-          <textarea
-            rows={3}
-            name="alamat"
-            autoComplete="street-address"
-            value={formulir.alamat}
-            onChange={(e) => setFormulir({ ...formulir, alamat: e.target.value })}
-            placeholder="Alamat tempat tinggal saat ini"
-          />
+          <small id="prf-telepon-bantu">Dipakai petugas untuk menghubungi Anda saat pengambilan dan pengembalian.</small>
         </label>
 
         {galat && (
@@ -164,29 +160,30 @@ export default function Profil() {
             {galat}
           </p>
         )}
-        {pesan && (
-          <p className={pesan.jenis === 'galat' ? 'pesan-galat' : 'pesan-sukses'} role="alert">
-            {pesan.teks}
-          </p>
-        )}
 
-        <button type="submit" className="tombol-utama" disabled={menyimpan}>
-          {menyimpan ? 'Menyimpan…' : 'Simpan perubahan'}
-        </button>
+        <div className="prf-aksi">
+          <p className="prf-berhasil" role="status">
+            {berhasil && (
+              <>
+                <IkonCentang ukuran="sm" /> Profil berhasil diperbarui.
+              </>
+            )}
+          </p>
+          <button type="submit" className="tombol-utama" disabled={menyimpan || !berubah}>
+            {menyimpan ? 'Menyimpan…' : 'Simpan perubahan'}
+          </button>
+        </div>
       </form>
 
-      <section className="blok">
-        <h2>Aktivitas terakhir</h2>
-        {pengguna?.aktivitas_terakhir ? (
-          <p>
-            {labelStatus(pengguna.aktivitas_terakhir.status)} —{' '}
-            {tanggalJam(pengguna.aktivitas_terakhir.waktu)}
-          </p>
-        ) : (
-          <p className="pesan-kosong">Belum ada aktivitas pesanan.</p>
-        )}
-        <Link to="/pesanan-saya">Lihat semua pesanan</Link>
-      </section>
+      <p className="prf-catatan">
+        Email dan peran tidak dapat diubah sendiri. Hubungi petugas bila perlu diubah.
+      </p>
+
+      {pelanggan && (
+        <Link to="/pesanan-saya" className="prf-tautan">
+          Lihat pesanan saya <IkonPanahKanan ukuran="sm" />
+        </Link>
+      )}
     </section>
   );
 }

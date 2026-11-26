@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth, PERAN } from '../context/AuthContext';
+import { useAuth, PERAN, LABEL_PERAN } from '../context/AuthContext';
 import { useKeranjang } from '../context/CartContext';
 import logo from '../../assets/Rental Camping/Footer Logo.svg';
 import { IkonKeranjang, IkonMenu, IkonPanahBawah, IkonTutup } from '../components/Ikon';
@@ -44,8 +44,6 @@ function menuAktif(ke, { pathname, search }) {
   }
   return pathname === jalur || pathname.startsWith(`${jalur}/`);
 }
-
-const LABEL_PERAN = { [PERAN.PELANGGAN]: 'Pelanggan', [PERAN.PETUGAS]: 'Petugas', [PERAN.ADMIN]: 'Admin' };
 
 /** Menu akun: avatar membuka Profil dan Keluar. Esc atau klik di luar menutupnya. */
 function MenuAkun({ pengguna, peran, onKeluar }) {

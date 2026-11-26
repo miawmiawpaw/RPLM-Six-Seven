@@ -11,6 +11,8 @@ import { api, penyimpanan } from '../api/client';
 
 const KonteksAuth = createContext(null);
 
+export const LABEL_PERAN = Object.freeze({ PELANGGAN: 'Pelanggan', PETUGAS: 'Petugas', ADMIN: 'Admin' });
+
 export const PERAN = Object.freeze({
   PELANGGAN: 'PELANGGAN',
   PETUGAS: 'PETUGAS',

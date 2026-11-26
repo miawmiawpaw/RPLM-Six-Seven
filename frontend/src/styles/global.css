@@ -2004,3 +2004,31 @@ svg.ph, [class^="ph-"] { flex: none; }
 /* Kartu keranjang sudah membawa kotaknya sendiri; jangan menumpuk kotak lagi di dalamnya. */
 .krj-kosong .pesan-kosong { padding: 0; border: 0; background: none; }
 .krj-info .pesan-galat { padding: 0; border: 0; background: none; font: 500 14px/20px Inter, sans-serif; color: #8a2a21; }
+
+/* ─── Profil ──────────────────────────────────────────────────────────────────
+   Kartu bernada sama dengan Keranjang. Lencana peran/status memakai .det-lencana dan .det-status. */
+.prf { max-width: 640px; }
+.prf-kartu { display: grid; gap: 16px; margin-top: 16px; padding: 24px; border: 1px solid #dfe3d6; border-radius: 20px; background: #fff; }
+.prf-identitas { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 20px; }
+.prf-avatar { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: #e6efd9; color: #415325; font: 600 28px/1 'Plus Jakarta Sans', sans-serif; }
+.prf-identitas-teks { min-width: 0; }
+.prf-nama { margin: 0; font: 600 20px/28px 'Plus Jakarta Sans', sans-serif; overflow-wrap: anywhere; }
+.prf-email { margin: 0; color: #515b47; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.prf-lencana { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.prf-form h2 { margin: 0; font: 600 20px/28px 'Plus Jakarta Sans', sans-serif; }
+.prf-bantu { margin: -8px 0 0; color: #515b47; font-size: 14px; line-height: 20px; }
+.prf-form label { display: grid; gap: 6px; font: 600 14px/20px Inter, sans-serif; }
+.prf-form input { min-height: 44px; border-radius: 12px; font-weight: 400; }
+.prf-form label small { color: #515b47; font: 400 13px/18px Inter, sans-serif; }
+.prf-form .pesan-galat { margin: 0; }
+.prf-aksi { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.prf-berhasil { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; margin: 0; color: #2f5a28; font: 600 14px/20px Inter, sans-serif; }
+.prf-catatan { margin: 16px 0 0; color: #515b47; font-size: 13px; line-height: 18px; }
+.prf-tautan { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 8px; color: #415325; font: 600 14px/20px Inter, sans-serif; text-underline-offset: 3px; }
+@media (max-width: 480px) {
+  .prf-kartu { padding: 20px 16px; }
+  .prf-identitas { grid-template-columns: 1fr; justify-items: start; }
+  .prf-aksi .tombol-utama { width: 100%; }
+}
+.prf-berhasil:empty { min-height: 0; }
+@media (max-width: 480px) { .prf-aksi { gap: 8px; } }
