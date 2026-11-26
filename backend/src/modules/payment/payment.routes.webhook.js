@@ -26,7 +26,7 @@ router.post(
     // Karena itu galat bisnis tetap dibalas 200 dengan keterangan, KECUALI
     // signature tidak valid — dalam hal ini permintaan berasal dari pihak lain.
     try {
-      const hasil = await service.tanganiNotifikasi({ rawBody: req.body, ip: req.ip });
+      const hasil = await service.tanganiNotifikasi({ rawBody: req.body, headers: req.headers, ip: req.ip });
       res.status(200).json({ status: 'sukses', data: hasil });
     } catch (err) {
       if (err.statusCode === 403) {

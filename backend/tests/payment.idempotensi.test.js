@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'rahasia-uji-minimal-32-karakter-xxxxxxxx';
-const { kunciIdempotensi } = require('../src/modules/payment/payment.service');
+const { kunciIdempotensi } = require('../src/modules/payment/providers/midtrans');
 
 const id = '9aed5972-5b6a-401e-894b-a32c91ed1a3a';
 

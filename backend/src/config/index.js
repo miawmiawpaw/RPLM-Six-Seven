@@ -50,6 +50,11 @@ const config = {
     resetExpiresIn: process.env.JWT_RESET_EXPIRES_IN || '30m',
   },
 
+  // Penyedia pembayaran aktif (lihat src/modules/payment/providers). Baku: midtrans (ADR-11).
+  payment: {
+    provider: (process.env.PAYMENT_PROVIDER || 'midtrans').toLowerCase(),
+  },
+
   // ADR-11 — Midtrans. Kredensial berbeda antara sandbox dan produksi.
   midtrans: {
     serverKey: required('MIDTRANS_SERVER_KEY'),
