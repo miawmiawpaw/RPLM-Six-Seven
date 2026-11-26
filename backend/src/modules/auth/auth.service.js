@@ -64,6 +64,7 @@ function penggunaAman(user) {
     email: user.email,
     nomor_telepon: user.nomor_telepon,
     role: user.role,
+    email_terverifikasi: user.status_verifikasi === 'AKTIF',
   };
 }
 

@@ -248,6 +248,7 @@ function penggunaAman(u) {
     email: u.email,
     nomor_telepon: u.nomor_telepon,
     role: u.role,
+    email_terverifikasi: u.sudah_verifikasi !== false,
   };
 }
 

@@ -252,3 +252,23 @@ test('pesanan yang sudah dibayar tidak ikut dibatalkan walau lewat batas bayar',
   assert.equal(await statusPesanan(p.order_id), 'DIBAYAR');
   assert.equal(await statusReservasi(p.order_id), 'AKTIF');
 });
+
+// ─── Profil ───────────────────────────────────────────────────────────────────
+
+test('/auth/me menyertakan status verifikasi email dan tidak membocorkan hash', async (t) => {
+  if (lewati(t)) return;
+  const { json } = await kirim('/auth/login', { metode: 'POST', body: { email: 'admin@rentalcamping.test', password: 'Admin#12345' } });
+  const me = await kirim('/auth/me', { token: json.data.accessToken });
+  assert.equal(me.json.data.pengguna.email_terverifikasi, true);
+  assert.equal(me.json.data.pengguna.password_hash, undefined);
+});
+
+test('PATCH /auth/me hanya mengubah nama dan telepon; kolom lain diabaikan', async (t) => {
+  if (lewati(t)) return;
+  await buatPengguna('profil@uji.test');
+  const { json } = await kirim('/auth/login', { metode: 'POST', body: { email: 'profil@uji.test', password: 'Sandi#12345' } });
+  const r = await kirim('/auth/me', { metode: 'PATCH', token: json.data.accessToken, body: { nama: 'Nama Baru', nomor_telepon: '081211112222', role: 'ADMIN' } });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.data.pengguna.nama, 'Nama Baru');
+  assert.equal(r.json.data.pengguna.role, 'PELANGGAN', 'peran tidak boleh bisa diubah sendiri');
+});
