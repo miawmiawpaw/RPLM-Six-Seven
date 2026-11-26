@@ -59,7 +59,7 @@ export default function DasborAdmin() {
         <KartuStatistik label="Perlu disiapkan" nilai={data.pesanan_perlu_disiapkan} tautan="/petugas/tugas" />
         <KartuStatistik label="Sedang disewa" nilai={data.pesanan_sedang_disewa} tautan="/admin/pesanan?status=SEDANG_DISEWA" />
         <KartuStatistik label="Terlambat dikembalikan" nilai={data.pesanan_terlambat} tautan="/petugas/tugas" sorot={data.pesanan_terlambat > 0} />
-        <KartuStatistik label="Denda belum lunas" nilai={data.denda_belum_lunas} tautan="/admin/denda" sorot={data.denda_belum_lunas > 0} />
+        <KartuStatistik label="Denda belum lunas" nilai={rupiah(data.denda_belum_lunas)} tautan="/admin/denda" sorot={data.denda_belum_lunas > 0} />
         <KartuStatistik label="Stok menipis" nilai={data.stok_menipis} tautan="/admin/inventaris" sorot={data.stok_menipis > 0} />
       </div>
 
