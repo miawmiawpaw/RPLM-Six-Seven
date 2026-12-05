@@ -297,3 +297,42 @@ test('alamat dan nomor identitas tersimpan, tidak ikut respons login, dan tidak 
   assert.equal((await db('User').where({ user_id: id }).first()).alamat, null);
   assert.equal((await kirim('/auth/me', { metode: 'PATCH', token, body: { nomor_identitas: '<script>' } })).status, 400);
 });
+
+// ─── Inventaris (admin) ───────────────────────────────────────────────────────
+
+const tokenAdmin = async () =>
+  (await kirim('/auth/login', { metode: 'POST', body: { email: 'admin@rentalcamping.test', password: 'Admin#12345' } })).json.data.accessToken;
+
+test('admin menambah dan mengubah alat; kode ganda ditolak 409; pelanggan ditolak 403', async (t) => {
+  if (lewati(t)) return;
+  const token = await tokenAdmin();
+  const body = { kode_barang: 'ADM-001', nama: 'Matras Uji', category_id: 1, stok_fisik: 4, stok_minimum: 1, tarif_harian: 12000 };
+  const baru = await kirim('/inventory/items', { metode: 'POST', token, body });
+  assert.equal(baru.status, 201);
+  assert.equal(baru.json.data.item.category_id, '1');
+  assert.equal((await kirim('/inventory/items', { metode: 'POST', token, body })).status, 409);
+
+  const ubah = await kirim(`/inventory/items/${baru.json.data.item.item_id}`, { metode: 'PATCH', token, body: { tarif_harian: 15000 } });
+  assert.equal(ubah.json.data.item.tarif_harian, 15000);
+  assert.equal((await kirim(`/inventory/items/${baru.json.data.item.item_id}`, { metode: 'PATCH', token, body: { kode_barang: 'TND-001' } })).status, 409);
+
+  await buatPengguna('bukan-admin@uji.test');
+  const biasa = (await kirim('/auth/login', { metode: 'POST', body: { email: 'bukan-admin@uji.test', password: 'Sandi#12345' } })).json.data.accessToken;
+  assert.equal((await kirim('/inventory/items', { metode: 'POST', token: biasa, body: { ...body, kode_barang: 'ADM-002' } })).status, 403);
+});
+
+test('alat yang terikat pesanan atau komponen paket tidak bisa dinonaktifkan', async (t) => {
+  if (lewati(t)) return;
+  const token = await tokenAdmin();
+  const user = await buatPengguna('nonaktif@uji.test');
+  const dipesan = await buatAlat('UJI-NONAKTIF', 2);
+  const pesanan = await pesan(user, dipesan);
+  const hapus = (id) => kirim(`/inventory/items/${id}`, { metode: 'DELETE', token });
+
+  assert.equal((await hapus(dipesan)).json.code, 'ALAT_SEDANG_DIPAKAI');
+  await orderService.batalkanPesanan({ orderId: pesanan.order_id, userId: user });
+  assert.equal((await hapus(dipesan)).status, 200);
+
+  const komponen = (await db('BundleItem').first()).item_id; // dari data seed
+  assert.equal((await hapus(komponen)).json.code, 'ALAT_KOMPONEN_PAKET');
+});

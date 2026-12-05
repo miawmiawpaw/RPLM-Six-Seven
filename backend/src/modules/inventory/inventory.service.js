@@ -1,6 +1,6 @@
 const db = require('../../config/database');
 const { PERAN } = require('../../constants');
-const { NotFoundError } = require('../../utils/errors');
+const { NotFoundError, ConflictError } = require('../../utils/errors');
 const { formatTanggal } = require('../../utils/helpers');
 const { catatAudit, AKSI_AUDIT } = require('../../middleware/auditLogger');
 
@@ -23,6 +23,7 @@ async function daftarAlat({ kategori, kataKunci, sertakanNonaktif = true, halama
       'Item.tarif_harian',
       'Item.status_kondisi',
       'Item.is_aktif',
+      'Item.category_id',
       'Category.nama as kategori'
     );
 
@@ -50,6 +51,7 @@ function formatAlat(a) {
     kode_barang: a.kode_barang,
     nama: a.nama,
     merk: a.merk,
+    category_id: String(a.category_id),
     kategori: a.kategori,
     stok_fisik: a.stok_fisik,
     stok_minimum: a.stok_minimum,
@@ -72,6 +74,12 @@ async function ambilAlat(itemId, trx = db) {
   return formatAlat(item);
 }
 
+/** Ubah galat indeks unik menjadi pesan yang dapat dipahami admin (sebelumnya 500). */
+function tolakKodeGanda(err) {
+  if (err.code === 'ER_DUP_ENTRY') throw new ConflictError('Kode barang sudah dipakai alat lain.', 'KODE_BARANG_GANDA');
+  throw err;
+}
+
 /** REQ-4.3.2 — tambah alat. */
 async function tambahAlat(data, aktorId) {
   return db.transaction(async (trx) => {
@@ -85,7 +93,7 @@ async function tambahAlat(data, aktorId) {
       tarif_harian: data.tarif_harian,
       status_kondisi: data.status_kondisi || 'TERSEDIA',
       is_aktif: true,
-    });
+    }).catch(tolakKodeGanda);
 
     await catatAudit({
       trx,
@@ -109,7 +117,7 @@ async function ubahAlat(itemId, perubahan, aktorId) {
     await trx('Item').where({ item_id: itemId }).update({
       ...perubahan,
       updated_at: trx.fn.now(),
-    });
+    }).catch(tolakKodeGanda);
 
     await catatAudit({
       trx,
@@ -144,18 +152,26 @@ async function hapusAlat(itemId, aktorId) {
       return { sudahNonaktif: true, item: await ambilAlat(itemId, trx) };
     }
 
-    // Menolak menonaktifkan alat yang sedang disewa — stoknya masih terikat reservasi aktif.
-    const reservasiAktif = await trx('StockReservation')
-      .where({ item_id: itemId })
-      .whereIn('status', ['MENUNGGU_PEMBAYARAN', 'DIBAYAR', 'DISIAPKAN', 'SEDANG_DISEWA'])
-      .first();
+    // Menolak menonaktifkan alat yang masih terikat pesanan. Reservasi berstatus AKTIF sejak
+    // pesanan dibuat sampai alat dikembalikan, dibatalkan, atau kedaluwarsa.
+    const reservasiAktif = await trx('StockReservation').where({ item_id: itemId, status: 'AKTIF' }).first();
 
     if (reservasiAktif) {
-      const { ConflictError } = require('../../utils/errors');
       throw new ConflictError(
         'Alat tidak dapat dinonaktifkan karena masih terikat pada pesanan aktif.',
         'ALAT_SEDANG_DIPAKAI'
       );
+    }
+
+    // REQ-4.3.8 — komponen paket aktif tidak boleh hilang diam-diam.
+    const paket = await trx('BundleItem')
+      .join('Bundle', 'Bundle.bundle_id', 'BundleItem.bundle_id')
+      .where('BundleItem.item_id', itemId)
+      .where('Bundle.is_aktif', true)
+      .select('Bundle.nama')
+      .first();
+    if (paket) {
+      throw new ConflictError(`Alat masih menjadi komponen paket "${paket.nama}". Ubah atau nonaktifkan paketnya dulu.`, 'ALAT_KOMPONEN_PAKET');
     }
 
     await trx('Item').where({ item_id: itemId }).update({ is_aktif: false, updated_at: trx.fn.now() });
