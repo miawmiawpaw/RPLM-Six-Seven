@@ -233,7 +233,7 @@ export default function Katalog() {
                     {bundles.map((paket) => (
                       <li key={paket.bundle_id} className="kat-kartu">
                         <div className="kat-ubin">
-                          <img src={fotoPaket(paket.nama)} alt="" loading="lazy" />
+                          <img src={paket.foto_url || fotoPaket(paket.nama)} alt="" loading="lazy" />
                           <span className="kat-lencana kat-lencana-gelap">Paket Hemat</span>
                         </div>
                         <small>BUNDLE KOMPLIT</small>
@@ -255,7 +255,7 @@ export default function Katalog() {
                             {paket.tersedia > 0 ? `${paket.tersedia} paket tersedia` : 'Tidak tersedia'}
                           </span>
                         )}
-                        {bolehPesan && tombolKeranjang({ tipe: 'BUNDLE', id: paket.bundle_id, nama: paket.nama, harga: paket.harga_bundle }, paket.tersedia == null || paket.tersedia > 0)}
+                        {bolehPesan && tombolKeranjang({ tipe: 'BUNDLE', id: paket.bundle_id, nama: paket.nama, harga: paket.harga_bundle, foto: paket.foto_url }, paket.tersedia == null || paket.tersedia > 0)}
                       </li>
                     ))}
                   </ul>

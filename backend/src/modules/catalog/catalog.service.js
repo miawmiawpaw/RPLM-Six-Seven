@@ -200,6 +200,7 @@ async function daftarBundle({ mulai, selesai } = {}) {
       nama: b.nama,
       deskripsi: b.deskripsi,
       harga_bundle: Number(b.harga_bundle),
+      foto_url: b.foto_url,
       komponen: komponenBundle,
       tersedia,
     };

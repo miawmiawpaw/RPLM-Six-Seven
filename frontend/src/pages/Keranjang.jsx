@@ -148,7 +148,7 @@ export default function Keranjang() {
         <ul className="krj-daftar">
           {baris.map((b) => {
             const kurang = kekurangan.find((k) => k.nama === b.nama);
-            const foto = b.tipe === 'BUNDLE' ? fotoPaket(b.nama) : b.foto;
+            const foto = b.foto || (b.tipe === 'BUNDLE' ? fotoPaket(b.nama) : null);
             return (
               <li key={`${b.tipe}:${b.id}`} className={kurang ? 'krj-item krj-item-masalah' : 'krj-item'}>
                 <div className="krj-foto">

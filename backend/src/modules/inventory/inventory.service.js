@@ -290,6 +290,7 @@ async function daftarBundle({ sertakanNonaktif = true } = {}) {
     nama: b.nama,
     deskripsi: b.deskripsi,
     harga_bundle: Number(b.harga_bundle),
+    foto_url: b.foto_url,
     is_aktif: Boolean(b.is_aktif),
     komponen: perBundle.get(Number(b.bundle_id)) || [],
   }));
@@ -308,13 +309,14 @@ async function periksaKomponen(trx, komponen) {
 }
 
 /** REQ-4.3.6 — buat paket bundle beserta komposisinya. */
-async function buatBundle({ nama, deskripsi, harga_bundle, komponen }, aktorId) {
+async function buatBundle({ nama, deskripsi, harga_bundle, foto_url, komponen }, aktorId) {
   return db.transaction(async (trx) => {
     await periksaKomponen(trx, komponen);
     const [bundleId] = await trx('Bundle').insert({
       nama,
       deskripsi: deskripsi || null,
       harga_bundle,
+      foto_url: foto_url || null,
       is_aktif: true,
     });
 

@@ -229,6 +229,7 @@ function katalogBundle(kueri) {
         nama: b.nama,
         deskripsi: b.deskripsi,
         harga_bundle: Number(b.harga_bundle),
+        foto_url: b.foto_url || null,
         komponen: b.komponen.map((k) => ({ ...k })),
         tersedia,
       };
@@ -771,6 +772,7 @@ function inventarisBundle(kueri) {
       nama: b.nama,
       deskripsi: b.deskripsi,
       harga_bundle: Number(b.harga_bundle),
+      foto_url: b.foto_url || null,
       is_aktif: Boolean(b.is_aktif),
       komponen: b.komponen.map((k) => ({ ...k })),
     }));
@@ -783,6 +785,7 @@ function inventarisTambahBundle(body) {
     nama: body?.nama || 'Paket Baru',
     deskripsi: body?.deskripsi || null,
     harga_bundle: Number(body?.harga_bundle) || 0,
+    foto_url: body?.foto_url || null,
     is_aktif: true,
     komponen: (body?.komponen || []).map((k) => {
       const alat = db.alat.find((a) => a.item_id === String(k.item_id));
@@ -804,6 +807,7 @@ function inventarisUbahBundle(bundleId, body) {
 
   if (body?.nama !== undefined) paket.nama = body.nama;
   if (body?.deskripsi !== undefined) paket.deskripsi = body.deskripsi;
+  if (body?.foto_url !== undefined) paket.foto_url = body.foto_url;
   if (body?.harga_bundle !== undefined) paket.harga_bundle = Number(body.harga_bundle);
   if (body?.is_aktif !== undefined) paket.is_aktif = Boolean(body.is_aktif);
   if (Array.isArray(body?.komponen)) {
@@ -1402,6 +1406,13 @@ function mediaTambah(itemId, body) {
   return sukses({ media });
 }
 
+function mediaUrutan(itemId, body) {
+  const daftar = mediaPerAlat[String(itemId)] || [];
+  daftar.sort((a, b) => body.urutan.indexOf(a.media_id) - body.urutan.indexOf(b.media_id));
+  daftar.forEach((m, i) => { m.urutan = i + 1; });
+  return sukses({});
+}
+
 function mediaHapus(mediaId) {
   for (const daftar of Object.values(mediaPerAlat)) {
     const i = daftar.findIndex((m) => m.media_id === mediaId);
@@ -1482,6 +1493,7 @@ const rute = [
   // Media
   ['GET', /^\/media\/item\/([^/]+)$/, (m) => mediaDaftar(m[1])],
   ['POST', /^\/media\/item\/([^/]+)$/, (m, q, body) => mediaTambah(m[1], body)],
+  ['PUT', /^\/media\/item\/([^/]+)\/order$/, (m, q, body) => mediaUrutan(m[1], body)],
   ['DELETE', /^\/media\/([^/]+)$/, (m) => mediaHapus(m[1])],
 ];
 

@@ -476,3 +476,32 @@ test('pencarian inventaris cocok dengan kode barang dan paginasi melaporkan tota
   assert.deepEqual(json.data.map((a) => a.kode_barang), ['CARI-KODE-2']);
   assert.equal(json.meta.total, 2);
 });
+
+// ─── Foto paket dan foto utama alat ───────────────────────────────────────────
+
+test('foto paket tersimpan, tampil di katalog, bisa dikosongkan; URL tak aman ditolak', async (t) => {
+  if (lewati(t)) return;
+  const token = await tokenAdmin();
+  const alat = await buatAlat('UJI-FOTOPKT', 3);
+  const body = { nama: 'Paket Foto', harga_bundle: 5000, komponen: [{ item_id: alat, kuantitas: 1 }] };
+  const buat = (foto_url) => kirim('/inventory/bundles', { metode: 'POST', token, body: { ...body, foto_url } });
+
+  assert.equal((await buat('javascript:alert(1)')).status, 400);
+  const id = (await buat('https://contoh.test/p.jpg')).json.data.bundle.bundle_id;
+  const diKatalog = async () => (await kirim('/catalog/bundles')).json.data.find((b) => b.bundle_id === id).foto_url;
+  assert.equal(await diKatalog(), 'https://contoh.test/p.jpg');
+  await kirim(`/inventory/bundles/${id}`, { metode: 'PATCH', token, body: { foto_url: null } });
+  assert.equal(await diKatalog(), null);
+});
+
+test('urutan foto alat bisa diubah sehingga foto pilihan menjadi yang pertama', async (t) => {
+  if (lewati(t)) return;
+  const token = await tokenAdmin();
+  const alat = await buatAlat('UJI-URUTAN', 1);
+  const tambah = async (n) => (await kirim(`/media/item/${alat}`, { metode: 'POST', token, body: { url: `https://contoh.test/${n}.jpg`, tipe: 'FOTO' } })).json.data.media.media_id;
+  const a = await tambah('a');
+  const b = await tambah('b');
+
+  assert.equal((await kirim(`/media/item/${alat}/order`, { metode: 'PUT', token, body: { urutan: [b, a] } })).status, 200);
+  assert.deepEqual((await kirim(`/media/item/${alat}`, { token })).json.data.map((m) => m.media_id), [b, a]);
+});

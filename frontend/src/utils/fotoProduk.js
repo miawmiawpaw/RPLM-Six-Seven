@@ -1,7 +1,6 @@
 /**
- * Foto paket sewa (bundle). Tabel Bundle belum punya kolom foto, jadi dipilih dari nama.
+ * Foto cadangan untuk paket sewa yang belum diberi foto_url: dipilih dari nama.
  * Foto alat satuan berasal dari ItemMedia (backend). Berkas ada di public/photos.
- * shortcut: pencocokan nama, ganti dengan kolom foto di tabel Bundle bila admin perlu mengunggah sendiri.
  */
 export function fotoPaket(nama = '') {
   if (/solo|ultralight/i.test(nama)) return '/photos/carrier.jpg';

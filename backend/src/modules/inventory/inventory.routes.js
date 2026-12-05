@@ -37,7 +37,16 @@ const skemaKondisi = z.object({
   }),
 });
 
+const skemaFotoUrl = z
+  .string()
+  .url('URL foto tidak valid.')
+  .regex(/^https?:\/\//i, 'URL foto harus diawali http:// atau https://.')
+  .max(500)
+  .nullable()
+  .optional();
+
 const skemaBundle = z.object({
+  foto_url: skemaFotoUrl,
   nama: z.string().trim().min(2).max(150),
   deskripsi: z.string().trim().max(500).nullable().optional(),
   harga_bundle: z.coerce.number().positive('Harga paket harus lebih dari 0.'),
@@ -52,6 +61,7 @@ const skemaBundle = z.object({
 });
 
 const skemaUbahBundle = z.object({
+  foto_url: skemaFotoUrl,
   nama: z.string().trim().min(2).max(150).optional(),
   deskripsi: z.string().trim().max(500).nullable().optional(),
   harga_bundle: z.coerce.number().positive().optional(),

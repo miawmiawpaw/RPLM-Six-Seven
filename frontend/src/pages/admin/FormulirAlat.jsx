@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
+import { bisaDimuat } from '../../utils/gambar';
 
 /**
  * Formulir tambah/ubah alat — REQ-4.3.1.
@@ -96,15 +97,6 @@ export default function FormulirAlat({ alat, kategori, onSelesai, onBatal }) {
   );
 }
 
-// Memastikan tautan benar-benar berupa gambar sebelum disimpan.
-const bisaDimuat = (url) =>
-  new Promise((ok, gagal) => {
-    const gambar = new Image();
-    gambar.onload = ok;
-    gambar.onerror = () => gagal(new Error('Tautan itu tidak bisa dimuat sebagai gambar. Pakai alamat langsung ke berkas foto.'));
-    gambar.src = url;
-  });
-
 /** Foto alat lewat URL — REQ-4.3.1. Unggah berkas menunggu object storage (ADR-13). */
 function FotoAlat({ itemId, nama }) {
   const [media, setMedia] = useState([]);
@@ -150,6 +142,17 @@ function FotoAlat({ itemId, nama }) {
           {foto.map((m, i) => (
             <li key={m.media_id}>
               <img src={m.url} alt={`Foto ${i + 1} ${nama}`} width="120" height="80" />
+              {i > 0 && (
+                <button
+                  type="button"
+                  className="tombol-kecil"
+                  disabled={proses}
+                  onClick={() => jalankan(() => api.media.ubahUrutan(itemId, [m.media_id, ...media.filter((x) => x.media_id !== m.media_id).map((x) => x.media_id)]))}
+                  aria-label={`Jadikan foto ${i + 1} sebagai foto utama`}
+                >
+                  Jadikan utama
+                </button>
+              )}
               <button
                 type="button"
                 className="tombol-hapus"

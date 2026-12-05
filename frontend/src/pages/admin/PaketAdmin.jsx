@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api/client';
 import { rupiah } from '../../utils/format';
+import { bisaDimuat } from '../../utils/gambar';
 import { IkonSampah, IkonTambah } from '../../components/Ikon';
 
 // API membatasi 100 baris per permintaan; pilihan komponen harus memuat semua alat aktif.
@@ -113,6 +114,7 @@ function FormulirPaket({ paket, alat, onSelesai, onBatal }) {
   const [nama, setNama] = useState(paket?.nama ?? '');
   const [deskripsi, setDeskripsi] = useState(paket?.deskripsi ?? '');
   const [harga, setHarga] = useState(paket?.harga_bundle ?? '');
+  const [foto, setFoto] = useState(paket?.foto_url ?? '');
   const [komponen, setKomponen] = useState(
     () => paket?.komponen.map((k) => ({ item_id: String(k.item_id), kuantitas: k.kuantitas })) ?? [{ item_id: '', kuantitas: 1 }]
   );
@@ -132,7 +134,9 @@ function FormulirPaket({ paket, alat, onSelesai, onBatal }) {
     setGalat(null);
     setMenyimpan(true);
     try {
-      const data = { nama, deskripsi: deskripsi.trim() || null, harga_bundle: harga, komponen };
+      const foto_url = foto.trim() || null;
+      if (foto_url && foto_url !== paket?.foto_url) await bisaDimuat(foto_url);
+      const data = { nama, deskripsi: deskripsi.trim() || null, harga_bundle: harga, foto_url, komponen };
       if (paket) await api.inventaris.ubahBundle(paket.bundle_id, data);
       else await api.inventaris.tambahBundle(data);
       onSelesai(`"${nama}" ${paket ? 'diperbarui' : 'dibuat'}.`);
@@ -160,6 +164,11 @@ function FormulirPaket({ paket, alat, onSelesai, onBatal }) {
       <label>
         Deskripsi (opsional)
         <textarea rows={2} name="deskripsi" value={deskripsi} onChange={(e) => setDeskripsi(e.target.value)} maxLength={500} />
+      </label>
+
+      <label>
+        URL foto paket (opsional)
+        <input type="url" name="foto_url" value={foto} onChange={(e) => setFoto(e.target.value)} maxLength={500} placeholder="https://…/foto.jpg" />
       </label>
 
       <fieldset className="adm-komponen">
