@@ -2057,3 +2057,7 @@ svg.ph, [class^="ph-"] { flex: none; }
 .adm-komponen .tombol-sekunder { justify-self: start; display: inline-flex; align-items: center; gap: 6px; }
 .adm-komponen .krj-hapus:disabled { opacity: .4; cursor: not-allowed; }
 @media (max-width: 640px) { .adm-paket-item { grid-template-columns: 1fr; } .adm-paket-item .adm-aksi { justify-content: flex-start; } }
+
+.adm-foto { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.adm-foto li { display: grid; gap: 6px; justify-items: center; }
+.adm-foto img { object-fit: cover; border-radius: 8px; }

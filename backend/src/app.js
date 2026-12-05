@@ -71,6 +71,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', require('./modules/auth/auth.routes'));
 app.use('/api/catalog', require('./modules/catalog/catalog.routes'));
 app.use('/api/inventory', require('./modules/inventory/inventory.routes'));
+app.use('/api/media', require('./modules/media/media.routes'));
 app.use('/api/orders', require('./modules/order/order.routes'));
 app.use('/api/payment', require('./modules/payment/payment.routes'));
 app.use('/api/handover', require('./modules/handover/handover.routes'));

@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
 
 /**
  * Formulir tambah/ubah alat — REQ-4.3.1.
  * Batas isian mengikuti skemaAlat di backend; backend tetap memvalidasi ulang.
- * Foto alat belum diunggah dari sini, dan status kondisi diubah lewat tabel.
+ * Foto ditambahkan lewat URL setelah alat tersimpan; status kondisi diubah lewat tabel.
  */
 export default function FormulirAlat({ alat, kategori, onSelesai, onBatal }) {
   const [isi, setIsi] = useState(() => ({
@@ -41,6 +41,7 @@ export default function FormulirAlat({ alat, kategori, onSelesai, onBatal }) {
   }
 
   return (
+    <>
     <form className="prf-kartu prf-form adm-form" onSubmit={simpan} aria-labelledby="adm-form-judul">
       <h2 id="adm-form-judul">{alat ? `Ubah ${alat.nama}` : 'Tambah alat'}</h2>
 
@@ -80,12 +81,99 @@ export default function FormulirAlat({ alat, kategori, onSelesai, onBatal }) {
         </label>
       </div>
 
+      {!alat && <p className="prf-bantu">Foto bisa ditambahkan setelah alat disimpan, lewat tombol Ubah.</p>}
       {galat && <p className="pesan-galat" role="alert">{galat}</p>}
 
       <div className="adm-aksi">
         <button type="button" className="tombol-sekunder" onClick={onBatal} disabled={menyimpan}>Batal</button>
         <button type="submit" className="tombol-utama" disabled={menyimpan}>
           {menyimpan ? 'Menyimpan…' : alat ? 'Simpan perubahan' : 'Tambah alat'}
+        </button>
+      </div>
+    </form>
+    {alat && <FotoAlat itemId={alat.item_id} nama={alat.nama} />}
+    </>
+  );
+}
+
+// Memastikan tautan benar-benar berupa gambar sebelum disimpan.
+const bisaDimuat = (url) =>
+  new Promise((ok, gagal) => {
+    const gambar = new Image();
+    gambar.onload = ok;
+    gambar.onerror = () => gagal(new Error('Tautan itu tidak bisa dimuat sebagai gambar. Pakai alamat langsung ke berkas foto.'));
+    gambar.src = url;
+  });
+
+/** Foto alat lewat URL — REQ-4.3.1. Unggah berkas menunggu object storage (ADR-13). */
+function FotoAlat({ itemId, nama }) {
+  const [media, setMedia] = useState([]);
+  const [url, setUrl] = useState('');
+  const [galat, setGalat] = useState(null);
+  const [proses, setProses] = useState(false);
+
+  async function jalankan(aksi) {
+    setGalat(null);
+    setProses(true);
+    try {
+      await aksi?.();
+      setMedia((await api.media.daftar(itemId)).data);
+    } catch (err) {
+      setGalat(err.message);
+    } finally {
+      setProses(false);
+    }
+  }
+
+  useEffect(() => {
+    jalankan();
+  }, [itemId]);
+
+  function tambah(e) {
+    e.preventDefault();
+    jalankan(async () => {
+      await bisaDimuat(url.trim());
+      await api.media.tambah(itemId, { url: url.trim(), tipe: 'FOTO' });
+      setUrl('');
+    });
+  }
+
+  const foto = media.filter((m) => m.tipe === 'FOTO');
+
+  return (
+    <form className="prf-kartu prf-form adm-form" onSubmit={tambah} aria-label={`Foto ${nama}`}>
+      <h2>Foto alat</h2>
+      <p className="prf-bantu">Foto pertama tampil di katalog. Perubahan foto langsung tersimpan.</p>
+
+      {foto.length > 0 && (
+        <ul className="adm-foto">
+          {foto.map((m, i) => (
+            <li key={m.media_id}>
+              <img src={m.url} alt={`Foto ${i + 1} ${nama}`} width="120" height="80" />
+              <button
+                type="button"
+                className="tombol-hapus"
+                disabled={proses}
+                onClick={() => window.confirm(`Hapus foto ${i + 1}?`) && jalankan(() => api.media.hapus(m.media_id))}
+                aria-label={`Hapus foto ${i + 1}`}
+              >
+                Hapus
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <label>
+        URL foto
+        <input type="url" name="url_foto" value={url} onChange={(e) => setUrl(e.target.value)} maxLength={500} placeholder="https://…/foto.jpg" required />
+      </label>
+
+      {galat && <p className="pesan-galat" role="alert">{galat}</p>}
+
+      <div className="adm-aksi">
+        <button type="submit" className="tombol-utama" disabled={proses}>
+          {proses ? 'Memproses…' : 'Tambah foto'}
         </button>
       </div>
     </form>

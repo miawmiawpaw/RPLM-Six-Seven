@@ -27,7 +27,11 @@ const unggah = multer({
 });
 
 const skemaMedia = z.object({
-  url: z.string({ required_error: 'URL media wajib diisi.' }).url('URL media tidak valid.').max(500),
+  url: z
+    .string({ required_error: 'URL media wajib diisi.' })
+    .url('URL media tidak valid.')
+    .regex(/^https?:\/\//i, 'URL media harus diawali http:// atau https://.')
+    .max(500),
   tipe: z.enum(['FOTO', 'VIDEO'], { errorMap: () => ({ message: 'Tipe media harus FOTO atau VIDEO.' }) }),
 });
 

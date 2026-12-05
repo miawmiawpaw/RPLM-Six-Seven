@@ -412,3 +412,23 @@ test('paket tidak bisa diaktifkan lagi bila komponennya sudah nonaktif', async (
   assert.equal((await kirim(`/inventory/items/${alat}`, { metode: 'DELETE', token })).status, 200);
   assert.equal((await ubah({ is_aktif: true })).json.code, 'KOMPONEN_TIDAK_VALID');
 });
+
+// ─── Foto alat lewat URL (admin) ──────────────────────────────────────────────
+
+test('admin menambah dan menghapus foto lewat URL; skema selain http(s) ditolak; katalog menampilkannya', async (t) => {
+  if (lewati(t)) return;
+  const token = await tokenAdmin();
+  const alat = await buatAlat('UJI-FOTO', 1);
+  const url = 'https://contoh.test/a.jpg';
+  const tambah = (u, tkn = token) => kirim(`/media/item/${alat}`, { metode: 'POST', token: tkn, body: { url: u, tipe: 'FOTO' } });
+
+  assert.equal((await tambah('javascript:alert(1)')).status, 400);
+  assert.equal((await tambah(url, null)).status, 401);
+
+  const baru = await tambah(url);
+  assert.equal(baru.status, 201);
+  assert.ok(JSON.stringify((await kirim(`/catalog/items/${alat}`)).json).includes(url));
+
+  assert.equal((await kirim(`/media/${baru.json.data.media.media_id}`, { metode: 'DELETE', token })).status, 200);
+  assert.equal((await kirim(`/media/item/${alat}`, { token })).json.data.length, 0);
+});

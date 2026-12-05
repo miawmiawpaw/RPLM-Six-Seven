@@ -1377,11 +1377,24 @@ function laporanDasbor() {
 }
 
 // ─── Media ───────────────────────────────────────────────────────────────────
-// Router media TIDAK dipasang di backend (`app.js` tidak memuatnya). Di mock,
-// endpoint ini tetap dilayani agar layar yang memanggilnya tidak pecah.
 
 function mediaDaftar(itemId) {
   return sukses((mediaPerAlat[String(itemId)] || []).map((m) => ({ ...m })));
+}
+
+function mediaTambah(itemId, body) {
+  const daftar = (mediaPerAlat[String(itemId)] ||= []);
+  const media = { media_id: `med-${itemId}-${Date.now()}`, tipe: body.tipe, url: body.url, urutan: daftar.length + 1 };
+  daftar.push(media);
+  return sukses({ media });
+}
+
+function mediaHapus(mediaId) {
+  for (const daftar of Object.values(mediaPerAlat)) {
+    const i = daftar.findIndex((m) => m.media_id === mediaId);
+    if (i >= 0) daftar.splice(i, 1);
+  }
+  return sukses({ terhapus: true });
 }
 
 // ─── Tabel rute ──────────────────────────────────────────────────────────────
@@ -1452,8 +1465,10 @@ const rute = [
   ['GET', /^\/reports\/utilization$/, (m, q) => laporanPemanfaatan(q)],
   ['GET', /^\/reports\/revenue$/, (m, q) => laporanPendapatan(q)],
 
-  // Media (lihat catatan di atas)
+  // Media
   ['GET', /^\/media\/item\/([^/]+)$/, (m) => mediaDaftar(m[1])],
+  ['POST', /^\/media\/item\/([^/]+)$/, (m, q, body) => mediaTambah(m[1], body)],
+  ['DELETE', /^\/media\/([^/]+)$/, (m) => mediaHapus(m[1])],
 ];
 
 /** Ubah `?a=1&b=2` menjadi objek sederhana (nilai tetap string). */
