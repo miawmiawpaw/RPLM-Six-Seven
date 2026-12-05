@@ -2039,3 +2039,19 @@ svg.ph, [class^="ph-"] { flex: none; }
 .adm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; align-items: end; }
 .adm-form select { min-height: 44px; border-radius: 12px; }
 .adm-aksi { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+
+/* ─── Admin: paket sewa ─────────────────────────────────────────────────────── */
+.adm-paket { margin-top: 40px; }
+.adm-paket-daftar { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.adm-paket-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px 24px; padding: 16px 20px; border: 1px solid #dfe3d6; border-radius: 20px; background: #fff; }
+.adm-paket-item h3 { margin: 0; font: 600 16px/24px 'Plus Jakarta Sans', sans-serif; }
+.adm-paket-item p { margin: 2px 0 0; color: #515b47; font-size: 14px; line-height: 20px; }
+.adm-paket-item strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.adm-paket-item small { color: #515b47; font-weight: 400; }
+.adm-paket-mati { background: #f4f4ee; }
+.adm-komponen { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.adm-komponen legend { margin-bottom: 6px; padding: 0; font: 600 14px/20px Inter, sans-serif; }
+.adm-komponen-baris { display: grid; grid-template-columns: minmax(0, 1fr) 88px auto; gap: 8px; align-items: center; }
+.adm-komponen .tombol-sekunder { justify-self: start; display: inline-flex; align-items: center; gap: 6px; }
+.adm-komponen .krj-hapus:disabled { opacity: .4; cursor: not-allowed; }
+@media (max-width: 640px) { .adm-paket-item { grid-template-columns: 1fr; } .adm-paket-item .adm-aksi { justify-content: flex-start; } }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api/client';
 import { rupiah } from '../../utils/format';
 import FormulirAlat from './FormulirAlat';
+import PaketAdmin from './PaketAdmin';
 
 /**
  * Inventaris — REQ-4.3.1 .. REQ-4.3.9.
@@ -240,6 +241,8 @@ export default function InventarisAdmin() {
         Menampilkan {items.length} dari {meta.total} alat. Alat yang dinonaktifkan tidak ditampilkan
         di sini maupun di katalog.
       </p>
+
+      <PaketAdmin />
 
     </section>
   );
