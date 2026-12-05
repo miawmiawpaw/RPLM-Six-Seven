@@ -26,7 +26,8 @@ const skemaAlat = z.object({
   status_kondisi: z.enum(['TERSEDIA', 'SEDANG_DISEWA', 'RUSAK', 'HILANG']).optional(),
 });
 
-const skemaUbahAlat = skemaAlat.partial().refine((d) => Object.keys(d).length > 0, {
+// is_aktif hanya boleh true: menonaktifkan wajib lewat DELETE agar pemeriksaannya jalan.
+const skemaUbahAlat = skemaAlat.partial().extend({ is_aktif: z.literal(true).optional() }).refine((d) => Object.keys(d).length > 0, {
   message: 'Tidak ada perubahan yang dikirim.',
 });
 

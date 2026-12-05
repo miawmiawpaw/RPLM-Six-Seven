@@ -704,6 +704,7 @@ function inventarisUbah(itemId, body) {
   if (!alat) return galat('TIDAK_DITEMUKAN', 'Alat tidak ditemukan.', 404);
 
   if (body?.kode_barang && kodeGanda(body.kode_barang, alat.item_id)) return galat('KODE_BARANG_GANDA', 'Kode barang sudah dipakai alat lain.', 409);
+  if (body?.is_aktif === true) alat.is_aktif = true;
   for (const kunci of ['nama', 'merk', 'kode_barang', 'tarif_harian', 'stok_fisik', 'stok_minimum']) {
     if (body?.[kunci] !== undefined) alat[kunci] = ['tarif_harian', 'stok_fisik', 'stok_minimum'].includes(kunci) ? Number(body[kunci]) : body[kunci];
   }

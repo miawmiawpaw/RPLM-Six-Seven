@@ -151,6 +151,7 @@ async function ubahAlat(itemId, perubahan, aktorId) {
         stok_fisik: sebelum.stok_fisik,
         tarif_harian: Number(sebelum.tarif_harian),
         status_kondisi: sebelum.status_kondisi,
+        is_aktif: Boolean(sebelum.is_aktif),
       },
       sesudah: perubahan,
     });

@@ -10,7 +10,8 @@ import RiwayatAlat from './RiwayatAlat';
  *
  * Catatan tentang penghapusan: tombol hapus melakukan SOFT DELETE — alat tidak
  * dihapus dari basis data, hanya ditandai tidak aktif (ADR-05), karena alat yang
- * pernah disewa terhubung ke riwayat pesanan yang tidak boleh rusak.
+ * pernah disewa terhubung ke riwayat pesanan yang tidak boleh rusak. Karena itu alat
+ * nonaktif bisa ditampilkan dan diaktifkan lagi.
  */
 const STATUS_KONDISI = ['TERSEDIA', 'SEDANG_DISEWA', 'RUSAK', 'HILANG'];
 
@@ -20,6 +21,7 @@ export default function InventarisAdmin() {
   const [meta, setMeta] = useState({ total: 0, batas: 20 });
   const [cari, setCari] = useState('');
   const [saringKategori, setSaringKategori] = useState('');
+  const [tampilNonaktif, setTampilNonaktif] = useState(false);
   const [memuat, setMemuat] = useState(true);
   const [galat, setGalat] = useState(null);
   const [pesan, setPesan] = useState(null);
@@ -33,7 +35,7 @@ export default function InventarisAdmin() {
     setGalat(null);
     try {
       const [hasilAlat, hasilKategori] = await Promise.all([
-        api.inventaris.alat({ q: cari, kategori: saringKategori, sertakan_nonaktif: 'false' }),
+        api.inventaris.alat({ q: cari, kategori: saringKategori, sertakan_nonaktif: String(tampilNonaktif) }),
         api.katalog.kategori(),
       ]);
       setItems(hasilAlat.data);
@@ -44,7 +46,7 @@ export default function InventarisAdmin() {
     } finally {
       setMemuat(false);
     }
-  }, [cari, saringKategori]);
+  }, [cari, saringKategori, tampilNonaktif]);
 
   useEffect(() => {
     muat();
@@ -75,7 +77,6 @@ export default function InventarisAdmin() {
   }
 
   async function nonaktifkan(itemId, nama) {
-    // Soft delete tidak dapat dibatalkan lewat antarmuka ini, jadi konfirmasi dulu.
     const yakin = window.confirm(
       `Nonaktifkan "${nama}"? Alat tidak akan muncul di katalog, tetapi riwayat pesanannya tetap utuh.`
     );
@@ -85,6 +86,17 @@ export default function InventarisAdmin() {
     try {
       await api.inventaris.hapusAlat(itemId);
       setPesan({ jenis: 'sukses', teks: `"${nama}" dinonaktifkan.` });
+      await muat();
+    } catch (err) {
+      setPesan({ jenis: 'galat', teks: err.message });
+    }
+  }
+
+  async function aktifkan(itemId, nama) {
+    setPesan(null);
+    try {
+      await api.inventaris.ubahAlat(itemId, { is_aktif: true });
+      setPesan({ jenis: 'sukses', teks: `"${nama}" diaktifkan lagi.` });
       await muat();
     } catch (err) {
       setPesan({ jenis: 'galat', teks: err.message });
@@ -142,6 +154,10 @@ export default function InventarisAdmin() {
             ))}
           </select>
         </label>
+        <label className="adm-centang">
+          <input type="checkbox" checked={tampilNonaktif} onChange={(e) => setTampilNonaktif(e.target.checked)} />
+          Tampilkan alat nonaktif
+        </label>
       </div>
 
       {pesan && (
@@ -178,6 +194,7 @@ export default function InventarisAdmin() {
                   <td>{a.kode_barang}</td>
                   <td>
                     {a.nama}
+                    {!a.is_aktif && <span className="det-lencana">Nonaktif</span>}
                     {a.merk && <span className="catatan-kecil"> · {a.merk}</span>}
                   </td>
                   <td>{a.kategori}</td>
@@ -229,13 +246,15 @@ export default function InventarisAdmin() {
                     >
                       +1 unit
                     </button>
-                    <button
-                      type="button"
-                      className="tombol-hapus"
-                      onClick={() => nonaktifkan(a.item_id, a.nama)}
-                    >
-                      Nonaktifkan
-                    </button>
+                    {a.is_aktif ? (
+                      <button type="button" className="tombol-hapus" onClick={() => nonaktifkan(a.item_id, a.nama)}>
+                        Nonaktifkan
+                      </button>
+                    ) : (
+                      <button type="button" className="tombol-kecil" onClick={() => aktifkan(a.item_id, a.nama)} aria-label={`Aktifkan ${a.nama}`}>
+                        Aktifkan
+                      </button>
+                    )}
                   </td>
                 </tr>
               );
@@ -245,8 +264,7 @@ export default function InventarisAdmin() {
       )}
 
       <p className="catatan-kecil">
-        Menampilkan {items.length} dari {meta.total} alat. Alat yang dinonaktifkan tidak ditampilkan
-        di sini maupun di katalog.
+        Menampilkan {items.length} dari {meta.total} alat. Alat nonaktif tidak tampil di katalog.
       </p>
 
       <PaketAdmin />

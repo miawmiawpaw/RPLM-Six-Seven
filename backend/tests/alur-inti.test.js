@@ -453,3 +453,16 @@ test('riwayat alat memuat pesanan satuan dan lewat paket, tidak memuat pesanan a
   assert.equal((await kirim('/inventory/items/999999/history', { token })).status, 404);
   assert.equal((await kirim(`/inventory/items/${alat}/history`)).status, 401);
 });
+
+test('alat nonaktif bisa diaktifkan lagi; PATCH tidak bisa dipakai untuk menonaktifkan', async (t) => {
+  if (lewati(t)) return;
+  const token = await tokenAdmin();
+  const alat = await buatAlat('UJI-AKTIF', 1);
+  const ubah = (body) => kirim(`/inventory/items/${alat}`, { metode: 'PATCH', token, body });
+
+  assert.equal((await ubah({ is_aktif: false })).status, 400);
+  await kirim(`/inventory/items/${alat}`, { metode: 'DELETE', token });
+  const hasil = await ubah({ is_aktif: true });
+  assert.equal(hasil.status, 200);
+  assert.equal(hasil.json.data.item.is_aktif, true);
+});
