@@ -2033,3 +2033,9 @@ svg.ph, [class^="ph-"] { flex: none; }
 }
 .prf-berhasil:empty { min-height: 0; }
 @media (max-width: 480px) { .prf-aksi { gap: 8px; } }
+
+/* ─── Admin: formulir alat ──────────────────────────────────────────────────── */
+.adm-form { margin-bottom: 24px; }
+.adm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; align-items: end; }
+.adm-form select { min-height: 44px; border-radius: 12px; }
+.adm-aksi { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }

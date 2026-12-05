@@ -636,6 +636,7 @@ function formatAlatInventaris(a) {
     kode_barang: a.kode_barang,
     nama: a.nama,
     merk: a.merk,
+    category_id: a.category_id,
     kategori: a.kategori,
     stok_fisik: a.stok_fisik,
     stok_minimum: a.stok_minimum,
@@ -651,6 +652,7 @@ function inventarisAlat(kueri) {
   const q = (kueri.q || '').toString().toLowerCase().trim();
 
   let daftar = db.alat.slice();
+  if (kueri.sertakan_nonaktif === 'false') daftar = daftar.filter((a) => a.is_aktif !== false);
   if (kueri.kategori) {
     const kat = kategoriDummy.find(
       (k) => k.category_id === String(kueri.kategori) || k.nama === kueri.kategori
@@ -674,7 +676,10 @@ function inventarisDetail(itemId) {
   return sukses({ item: formatAlatInventaris(alat) });
 }
 
+const kodeGanda = (kode, kecuali) => db.alat.some((a) => a.kode_barang === kode && a.item_id !== kecuali);
+
 function inventarisTambah(body) {
+  if (kodeGanda(body?.kode_barang)) return galat('KODE_BARANG_GANDA', 'Kode barang sudah dipakai alat lain.', 409);
   const kategori = kategoriDummy.find((k) => k.category_id === String(body?.category_id));
   const baru = {
     item_id: String(db.urutanItem++),
@@ -698,8 +703,9 @@ function inventarisUbah(itemId, body) {
   const alat = db.alat.find((a) => a.item_id === String(itemId));
   if (!alat) return galat('TIDAK_DITEMUKAN', 'Alat tidak ditemukan.', 404);
 
+  if (body?.kode_barang && kodeGanda(body.kode_barang, alat.item_id)) return galat('KODE_BARANG_GANDA', 'Kode barang sudah dipakai alat lain.', 409);
   for (const kunci of ['nama', 'merk', 'kode_barang', 'tarif_harian', 'stok_fisik', 'stok_minimum']) {
-    if (body?.[kunci] !== undefined) alat[kunci] = body[kunci];
+    if (body?.[kunci] !== undefined) alat[kunci] = ['tarif_harian', 'stok_fisik', 'stok_minimum'].includes(kunci) ? Number(body[kunci]) : body[kunci];
   }
   if (body?.category_id) {
     const kat = kategoriDummy.find((k) => k.category_id === String(body.category_id));

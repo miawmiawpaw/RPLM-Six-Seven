@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api/client';
 import { rupiah } from '../../utils/format';
+import FormulirAlat from './FormulirAlat';
 
 /**
- * Inventaris — REQ-4.3.2 .. REQ-4.3.9.
+ * Inventaris — REQ-4.3.1 .. REQ-4.3.9.
  *
  * Catatan tentang penghapusan: tombol hapus melakukan SOFT DELETE — alat tidak
  * dihapus dari basis data, hanya ditandai tidak aktif (ADR-05), karena alat yang
@@ -21,13 +22,15 @@ export default function InventarisAdmin() {
   const [galat, setGalat] = useState(null);
   const [pesan, setPesan] = useState(null);
   const [sedangUbah, setSedangUbah] = useState(null);
+  // null = formulir tertutup, {} = tambah alat, { alat } = ubah alat.
+  const [formulir, setFormulir] = useState(null);
 
   const muat = useCallback(async () => {
     setMemuat(true);
     setGalat(null);
     try {
       const [hasilAlat, hasilKategori] = await Promise.all([
-        api.inventaris.alat({ q: cari, kategori: saringKategori }),
+        api.inventaris.alat({ q: cari, kategori: saringKategori, sertakan_nonaktif: 'false' }),
         api.katalog.kategori(),
       ]);
       setItems(hasilAlat.data);
@@ -89,10 +92,29 @@ export default function InventarisAdmin() {
     <section className="halaman">
       <div className="kepala-detail">
         <h1>Inventaris</h1>
-        <button type="button" className="tombol-sekunder" onClick={muat}>
-          Muat ulang
-        </button>
+        <div className="adm-aksi">
+          <button type="button" className="tombol-sekunder" onClick={muat}>
+            Muat ulang
+          </button>
+          <button type="button" className="tombol-utama" onClick={() => { setPesan(null); setFormulir({}); }}>
+            Tambah alat
+          </button>
+        </div>
       </div>
+
+      {formulir && (
+        <FormulirAlat
+          key={formulir.alat?.item_id ?? 'baru'}
+          alat={formulir.alat}
+          kategori={kategori}
+          onBatal={() => setFormulir(null)}
+          onSelesai={(teks) => {
+            setFormulir(null);
+            setPesan({ jenis: 'sukses', teks });
+            muat();
+          }}
+        />
+      )}
 
       <div className="baris-filter">
         <label>
@@ -139,7 +161,6 @@ export default function InventarisAdmin() {
               <th>Kategori</th>
               <th>Tarif / hari</th>
               <th>Stok fisik</th>
-              <th>Sedang keluar</th>
               <th>Kondisi</th>
               <th>Aksi</th>
             </tr>
@@ -160,7 +181,6 @@ export default function InventarisAdmin() {
                     {a.stok_fisik}
                     {menipis && <span className="tanda-perhatian" title="Stok menipis">!</span>}
                   </td>
-                  <td>{a.sedang_keluar ?? 0}</td>
                   <td>
                     {sedangUbah === a.item_id ? (
                       <select
@@ -190,6 +210,9 @@ export default function InventarisAdmin() {
                     )}
                   </td>
                   <td className="sel-aksi">
+                    <button type="button" className="tombol-kecil" onClick={() => { setPesan(null); setFormulir({ alat: a }); }} aria-label={`Ubah ${a.nama}`}>
+                      Ubah
+                    </button>
                     <button
                       type="button"
                       className="tombol-kecil"
@@ -218,18 +241,6 @@ export default function InventarisAdmin() {
         di sini maupun di katalog.
       </p>
 
-      <section className="blok">
-        <h2>Menambah alat baru</h2>
-        <p>
-          Formulir tambah alat (nama, kategori, tarif, stok awal, dan media) belum tersedia di
-          antarmuka ini. Sementara itu, gunakan endpoint <code>POST /api/inventory/items</code> —
-          atau minta petugas teknis menambahkannya langsung. Menuliskan formulir setengah jadi di
-          sini akan lebih membingungkan daripada tidak ada.
-        </p>
-        <p className="catatan-kecil">
-          Ini celah yang disadari, bukan kelalaian. Lihat catatan TODO pada berkas ini.
-        </p>
-      </section>
     </section>
   );
 }
