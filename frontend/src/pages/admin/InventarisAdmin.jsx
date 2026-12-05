@@ -22,6 +22,7 @@ export default function InventarisAdmin() {
   const [cari, setCari] = useState('');
   const [saringKategori, setSaringKategori] = useState('');
   const [tampilNonaktif, setTampilNonaktif] = useState(false);
+  const [halaman, setHalaman] = useState(1);
   const [memuat, setMemuat] = useState(true);
   const [galat, setGalat] = useState(null);
   const [pesan, setPesan] = useState(null);
@@ -35,9 +36,11 @@ export default function InventarisAdmin() {
     setGalat(null);
     try {
       const [hasilAlat, hasilKategori] = await Promise.all([
-        api.inventaris.alat({ q: cari, kategori: saringKategori, sertakan_nonaktif: String(tampilNonaktif) }),
+        api.inventaris.alat({ q: cari, kategori: saringKategori, sertakan_nonaktif: String(tampilNonaktif), halaman }),
         api.katalog.kategori(),
       ]);
+      // Halaman terakhir bisa kosong setelah alat dinonaktifkan: mundur satu halaman.
+      if (hasilAlat.data.length === 0 && halaman > 1) setHalaman(halaman - 1);
       setItems(hasilAlat.data);
       setMeta(hasilAlat.meta || { total: hasilAlat.data.length, batas: hasilAlat.data.length || 20 });
       setKategori(hasilKategori.data);
@@ -46,7 +49,9 @@ export default function InventarisAdmin() {
     } finally {
       setMemuat(false);
     }
-  }, [cari, saringKategori, tampilNonaktif]);
+  }, [cari, saringKategori, tampilNonaktif, halaman]);
+
+  const jumlahHalaman = Math.max(1, Math.ceil(meta.total / (meta.batas || 20)));
 
   useEffect(() => {
     muat();
@@ -139,13 +144,13 @@ export default function InventarisAdmin() {
           <input
             type="search"
             value={cari}
-            onChange={(e) => setCari(e.target.value)}
+            onChange={(e) => { setCari(e.target.value); setHalaman(1); }}
             placeholder="Nama atau kode barang…"
           />
         </label>
         <label>
           Kategori
-          <select value={saringKategori} onChange={(e) => setSaringKategori(e.target.value)}>
+          <select value={saringKategori} onChange={(e) => { setSaringKategori(e.target.value); setHalaman(1); }}>
             <option value="">Semua kategori</option>
             {kategori.map((k) => (
               <option key={k.category_id} value={k.category_id}>
@@ -155,7 +160,7 @@ export default function InventarisAdmin() {
           </select>
         </label>
         <label className="adm-centang">
-          <input type="checkbox" checked={tampilNonaktif} onChange={(e) => setTampilNonaktif(e.target.checked)} />
+          <input type="checkbox" checked={tampilNonaktif} onChange={(e) => { setTampilNonaktif(e.target.checked); setHalaman(1); }} />
           Tampilkan alat nonaktif
         </label>
       </div>
@@ -266,6 +271,18 @@ export default function InventarisAdmin() {
       <p className="catatan-kecil">
         Menampilkan {items.length} dari {meta.total} alat. Alat nonaktif tidak tampil di katalog.
       </p>
+
+      {jumlahHalaman > 1 && (
+        <nav className="adm-halaman" aria-label="Halaman inventaris">
+          <button type="button" className="tombol-sekunder" onClick={() => setHalaman(halaman - 1)} disabled={halaman <= 1 || memuat}>
+            Sebelumnya
+          </button>
+          <span>Halaman {halaman} dari {jumlahHalaman}</span>
+          <button type="button" className="tombol-sekunder" onClick={() => setHalaman(halaman + 1)} disabled={halaman >= jumlahHalaman || memuat}>
+            Berikutnya
+          </button>
+        </nav>
+      )}
 
       <PaketAdmin />
 

@@ -466,3 +466,13 @@ test('alat nonaktif bisa diaktifkan lagi; PATCH tidak bisa dipakai untuk menonak
   assert.equal(hasil.status, 200);
   assert.equal(hasil.json.data.item.is_aktif, true);
 });
+
+test('pencarian inventaris cocok dengan kode barang dan paginasi melaporkan total', async (t) => {
+  if (lewati(t)) return;
+  const token = await tokenAdmin();
+  await buatAlat('CARI-KODE-1', 1);
+  await buatAlat('CARI-KODE-2', 1);
+  const { json } = await kirim('/inventory/items?q=CARI-KODE&batas=1&halaman=2', { token });
+  assert.deepEqual(json.data.map((a) => a.kode_barang), ['CARI-KODE-2']);
+  assert.equal(json.meta.total, 2);
+});

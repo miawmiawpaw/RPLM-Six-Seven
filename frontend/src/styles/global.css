@@ -2064,3 +2064,4 @@ svg.ph, [class^="ph-"] { flex: none; }
 .adm-gulir { overflow-x: auto; }
 .baris-filter .adm-centang { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .adm-centang input { width: auto; }
+.adm-halaman { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin: 16px 0; }

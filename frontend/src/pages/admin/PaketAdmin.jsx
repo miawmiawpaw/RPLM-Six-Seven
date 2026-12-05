@@ -3,6 +3,16 @@ import { api } from '../../api/client';
 import { rupiah } from '../../utils/format';
 import { IkonSampah, IkonTambah } from '../../components/Ikon';
 
+// API membatasi 100 baris per permintaan; pilihan komponen harus memuat semua alat aktif.
+async function semuaAlatAktif() {
+  const daftar = [];
+  for (let halaman = 1; ; halaman += 1) {
+    const hasil = await api.inventaris.alat({ sertakan_nonaktif: 'false', batas: 100, halaman });
+    daftar.push(...hasil.data);
+    if (hasil.data.length === 0 || daftar.length >= (hasil.meta?.total ?? daftar.length)) return daftar;
+  }
+}
+
 /**
  * Paket sewa (bundle) — REQ-4.3.5 (rakit paket) dan REQ-4.3.6 (harga khusus).
  * `alat` adalah daftar alat aktif yang boleh menjadi komponen.
@@ -19,12 +29,9 @@ export default function PaketAdmin() {
   const muat = useCallback(async () => {
     setGalat(null);
     try {
-      const [hasil, daftarAlat] = await Promise.all([
-        api.inventaris.bundle(),
-        api.inventaris.alat({ sertakan_nonaktif: 'false', batas: 100 }),
-      ]);
+      const [hasil, daftarAlat] = await Promise.all([api.inventaris.bundle(), semuaAlatAktif()]);
       setPaket(hasil.data);
-      setAlat(daftarAlat.data);
+      setAlat(daftarAlat);
     } catch (err) {
       setGalat(err.message);
     } finally {

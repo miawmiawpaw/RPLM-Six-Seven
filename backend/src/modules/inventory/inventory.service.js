@@ -29,7 +29,9 @@ async function daftarAlat({ kategori, kataKunci, sertakanNonaktif = true, halama
 
   if (!sertakanNonaktif) query.where('Item.is_aktif', true);
   if (kategori) query.where('Item.category_id', kategori);
-  if (kataKunci) query.where('Item.nama', 'like', `%${kataKunci}%`);
+  if (kataKunci) {
+    query.where((q) => q.where('Item.nama', 'like', `%${kataKunci}%`).orWhere('Item.kode_barang', 'like', `%${kataKunci}%`));
+  }
 
   const totalQuery = query.clone().clearSelect().clearOrder().count({ n: 'Item.item_id' });
   const [total] = await totalQuery;
