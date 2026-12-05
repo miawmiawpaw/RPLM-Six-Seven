@@ -300,8 +300,10 @@ test('alamat dan nomor identitas tersimpan, tidak ikut respons login, dan tidak 
 
 // ─── Inventaris (admin) ───────────────────────────────────────────────────────
 
+// Login sekali saja: rute /auth dibatasi 20 permintaan per 15 menit.
+let tokenTersimpan;
 const tokenAdmin = async () =>
-  (await kirim('/auth/login', { metode: 'POST', body: { email: 'admin@rentalcamping.test', password: 'Admin#12345' } })).json.data.accessToken;
+  (tokenTersimpan ||= (await kirim('/auth/login', { metode: 'POST', body: { email: 'admin@rentalcamping.test', password: 'Admin#12345' } })).json.data.accessToken);
 
 test('admin menambah dan mengubah alat; kode ganda ditolak 409; pelanggan ditolak 403', async (t) => {
   if (lewati(t)) return;
