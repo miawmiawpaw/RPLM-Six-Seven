@@ -55,6 +55,13 @@ const perbaruiProfil = z
   .object({
     nama: z.string().trim().min(2).max(100).optional(),
     nomor_telepon: z.string().trim().regex(NOMOR_TELEPON_ID, 'Format nomor telepon tidak valid.').optional(),
+    alamat: z.string().trim().max(500, 'Alamat maksimal 500 karakter.').optional(),
+    nomor_identitas: z
+      .string()
+      .trim()
+      .max(32, 'Nomor identitas maksimal 32 karakter.')
+      .regex(/^[A-Za-z0-9./ -]*$/, 'Nomor identitas hanya boleh huruf, angka, spasi, titik, garis miring, atau strip.')
+      .optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: 'Tidak ada perubahan yang dikirim.',

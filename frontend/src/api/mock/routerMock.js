@@ -252,6 +252,9 @@ function penggunaAman(u) {
   };
 }
 
+// Alamat dan nomor identitas hanya lewat /auth/me, sama seperti backend.
+const profilLengkap = (u) => ({ ...penggunaAman(u), alamat: u.alamat || '', nomor_identitas: u.nomor_identitas || '' });
+
 function sesiUntuk(u) {
   return {
     pengguna: penggunaAman(u),
@@ -338,7 +341,7 @@ function authKeluar() {
 function authSaya() {
   const pengguna = penggunaAktif();
   if (!pengguna) return galat('BELUM_MASUK', 'Belum masuk.', 401);
-  return sukses({ pengguna: penggunaAman(pengguna) });
+  return sukses({ pengguna: profilLengkap(pengguna) });
 }
 
 function authPerbaruiProfil(body) {
@@ -346,7 +349,9 @@ function authPerbaruiProfil(body) {
   if (!pengguna) return galat('BELUM_MASUK', 'Belum masuk.', 401);
   if (body?.nama !== undefined) pengguna.nama = body.nama;
   if (body?.nomor_telepon !== undefined) pengguna.nomor_telepon = body.nomor_telepon;
-  return sukses({ pengguna: penggunaAman(pengguna) });
+  if (body?.alamat !== undefined) pengguna.alamat = body.alamat;
+  if (body?.nomor_identitas !== undefined) pengguna.nomor_identitas = body.nomor_identitas;
+  return sukses({ pengguna: profilLengkap(pengguna) });
 }
 
 function authRefresh(body) {

@@ -272,3 +272,28 @@ test('PATCH /auth/me hanya mengubah nama dan telepon; kolom lain diabaikan', asy
   assert.equal(r.json.data.pengguna.nama, 'Nama Baru');
   assert.equal(r.json.data.pengguna.role, 'PELANGGAN', 'peran tidak boleh bisa diubah sendiri');
 });
+
+test('alamat dan nomor identitas tersimpan, tidak ikut respons login, dan tidak ditulis mentah di audit', async (t) => {
+  if (lewati(t)) return;
+  const id = await buatPengguna('identitas@uji.test');
+  const kredensial = { email: 'identitas@uji.test', password: 'Sandi#12345' };
+  const { json } = await kirim('/auth/login', { metode: 'POST', body: kredensial });
+  const token = json.data.accessToken;
+
+  await kirim('/auth/me', { metode: 'PATCH', token, body: { alamat: 'Jl. Rimba 1', nomor_identitas: '3201234567890001' } });
+  const me = (await kirim('/auth/me', { token })).json.data.pengguna;
+  assert.equal(me.alamat, 'Jl. Rimba 1');
+  assert.equal(me.nomor_identitas, '3201234567890001');
+
+  const lagi = (await kirim('/auth/login', { metode: 'POST', body: kredensial })).json.data.pengguna;
+  assert.equal(lagi.nomor_identitas, undefined);
+  assert.equal(lagi.alamat, undefined);
+
+  const audit = await db('AuditLog').where({ aktor_id: id });
+  assert.ok(!JSON.stringify(audit).includes('3201234567890001'), 'nomor identitas bocor ke audit log');
+
+  // Mengosongkan isian menyimpan NULL; karakter tak wajar ditolak.
+  await kirim('/auth/me', { metode: 'PATCH', token, body: { alamat: '' } });
+  assert.equal((await db('User').where({ user_id: id }).first()).alamat, null);
+  assert.equal((await kirim('/auth/me', { metode: 'PATCH', token, body: { nomor_identitas: '<script>' } })).status, 400);
+});

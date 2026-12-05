@@ -2019,6 +2019,7 @@ svg.ph, [class^="ph-"] { flex: none; }
 .prf-bantu { margin: -8px 0 0; color: #515b47; font-size: 14px; line-height: 20px; }
 .prf-form label { display: grid; gap: 6px; font: 600 14px/20px Inter, sans-serif; }
 .prf-form input { min-height: 44px; border-radius: 12px; font-weight: 400; }
+.prf-form textarea { border-radius: 12px; font-weight: 400; resize: vertical; }
 .prf-form label small { color: #515b47; font: 400 13px/18px Inter, sans-serif; }
 .prf-form .pesan-galat { margin: 0; }
 .prf-aksi { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }

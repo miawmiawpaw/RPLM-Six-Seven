@@ -68,6 +68,11 @@ function penggunaAman(user) {
   };
 }
 
+/** Profil milik sendiri. Alamat dan nomor identitas hanya lewat sini, tidak ikut respons login. */
+function profilLengkap(user) {
+  return { ...penggunaAman(user), alamat: user.alamat || '', nomor_identitas: user.nomor_identitas || '' };
+}
+
 /** REQ-4.1.1 — registrasi pelanggan baru. */
 async function daftar({ nama, email, nomor_telepon, password }) {
   const sudahAda = await db('User').where({ email }).first();
@@ -297,7 +302,7 @@ async function aturUlangKataSandi({ token, password }) {
 async function ambilProfil(userId) {
   const user = await db('User').where({ user_id: userId }).first();
   if (!user) throw new NotFoundError('Akun tidak ditemukan.');
-  return penggunaAman(user);
+  return profilLengkap(user);
 }
 
 /** Perbarui profil. Email sengaja tidak dapat diubah agar identitas login stabil. */
@@ -305,8 +310,13 @@ async function perbaruiProfil(userId, perubahan) {
   const user = await db('User').where({ user_id: userId }).first();
   if (!user) throw new NotFoundError('Akun tidak ditemukan.');
 
+  // Isian kosong disimpan sebagai NULL.
+  const data = Object.fromEntries(Object.entries(perubahan).map(([k, v]) => [k, v === '' ? null : v]));
+  // Nomor identitas adalah data pribadi: log audit hanya mencatat bahwa ia diubah, bukan nilainya.
+  const untukAudit = 'nomor_identitas' in data ? { ...data, nomor_identitas: '[diubah]' } : data;
+
   await db.transaction(async (trx) => {
-    await trx('User').where({ user_id: userId }).update({ ...perubahan, updated_at: trx.fn.now() });
+    await trx('User').where({ user_id: userId }).update({ ...data, updated_at: trx.fn.now() });
 
     await catatAudit({
       trx,
@@ -315,12 +325,12 @@ async function perbaruiProfil(userId, perubahan) {
       entityId: userId,
       aktorId: userId,
       sebelum: { nama: user.nama, nomor_telepon: user.nomor_telepon },
-      sesudah: perubahan,
+      sesudah: untukAudit,
     });
   });
 
   const diperbarui = await db('User').where({ user_id: userId }).first();
-  return penggunaAman(diperbarui);
+  return profilLengkap(diperbarui);
 }
 
 module.exports = {

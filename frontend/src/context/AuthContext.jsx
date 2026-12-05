@@ -13,6 +13,9 @@ const KonteksAuth = createContext(null);
 
 export const LABEL_PERAN = Object.freeze({ PELANGGAN: 'Pelanggan', PETUGAS: 'Petugas', ADMIN: 'Admin' });
 
+/** Buang data pribadi sebelum sesi disimpan di localStorage; halaman Profil mengambilnya langsung dari server. */
+const untukSesi = ({ alamat, nomor_identitas, ...pengguna }) => pengguna;
+
 export const PERAN = Object.freeze({
   PELANGGAN: 'PELANGGAN',
   PETUGAS: 'PETUGAS',
@@ -44,8 +47,9 @@ export function PenyediaAuth({ children }) {
       try {
         const hasil = await api.auth.saya();
         if (!dibatalkan) {
-          setPengguna(hasil.data.pengguna);
-          penyimpanan.simpan({ pengguna: hasil.data.pengguna });
+          const sesi = untukSesi(hasil.data.pengguna);
+          setPengguna(sesi);
+          penyimpanan.simpan({ pengguna: sesi });
         }
       } catch {
         if (!dibatalkan) {
@@ -92,8 +96,9 @@ export function PenyediaAuth({ children }) {
 
   const perbaruiProfil = useCallback(async (data) => {
     const hasil = await api.auth.perbaruiProfil(data);
-    setPengguna(hasil.data.pengguna);
-    penyimpanan.simpan({ pengguna: hasil.data.pengguna });
+    const sesi = untukSesi(hasil.data.pengguna);
+    setPengguna(sesi);
+    penyimpanan.simpan({ pengguna: sesi });
     return hasil.data.pengguna;
   }, []);
 

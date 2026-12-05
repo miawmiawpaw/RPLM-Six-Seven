@@ -4,19 +4,22 @@ import { useAuth, LABEL_PERAN, PERAN } from '../context/AuthContext';
 import { api } from '../api/client';
 import { IkonCentang, IkonPanahKanan } from '../components/Ikon';
 
+const KOLOM = ['nama', 'nomor_telepon', 'nomor_identitas', 'alamat'];
+const ambilKolom = (p = {}) => Object.fromEntries(KOLOM.map((k) => [k, p[k] || '']));
+
 /**
  * Profil pengguna — REQ-4.1.6.
  *
  * Inilah sumber data penyewa yang dipakai saat checkout: pelanggan mengisi sekali di
- * sini, lalu tidak diminta mengetik ulang. Yang dapat diubah hanya nama dan nomor
- * telepon, sesuai yang diterima dan disimpan backend (PATCH /auth/me).
+ * sini, lalu tidak diminta mengetik ulang. Kolom di sini harus sama dengan yang
+ * diterima dan disimpan backend (PATCH /auth/me).
  */
 export default function Profil() {
   const { perbaruiProfil } = useAuth();
 
   const [profil, setProfil] = useState(null);
-  const [formulir, setFormulir] = useState({ nama: '', nomor_telepon: '' });
-  const [tersimpan, setTersimpan] = useState({ nama: '', nomor_telepon: '' });
+  const [formulir, setFormulir] = useState(ambilKolom());
+  const [tersimpan, setTersimpan] = useState(ambilKolom());
   const [memuat, setMemuat] = useState(true);
   const [galatMuat, setGalatMuat] = useState(null);
   const [galat, setGalat] = useState(null);
@@ -35,7 +38,7 @@ export default function Profil() {
       .then((hasil) => {
         if (dibatalkan) return;
         const p = hasil.data.pengguna;
-        const nilai = { nama: p.nama || '', nomor_telepon: p.nomor_telepon || '' };
+        const nilai = ambilKolom(p);
         setProfil(p);
         setFormulir(nilai);
         setTersimpan(nilai);
@@ -54,7 +57,7 @@ export default function Profil() {
 
   useEffect(() => muat(), [muat]);
 
-  const berubah = formulir.nama !== tersimpan.nama || formulir.nomor_telepon !== tersimpan.nomor_telepon;
+  const berubah = KOLOM.some((k) => formulir[k] !== tersimpan[k]);
 
   function ubah(kolom, nilai) {
     setFormulir((f) => ({ ...f, [kolom]: nilai }));
@@ -69,7 +72,7 @@ export default function Profil() {
 
     try {
       const baru = await perbaruiProfil(formulir);
-      const nilai = { nama: baru.nama || '', nomor_telepon: baru.nomor_telepon || '' };
+      const nilai = ambilKolom(baru);
       setProfil((p) => ({ ...p, ...baru }));
       setFormulir(nilai);
       setTersimpan(nilai);
@@ -153,6 +156,40 @@ export default function Profil() {
             required
           />
           <small id="prf-telepon-bantu">Dipakai petugas untuk menghubungi Anda saat pengambilan dan pengembalian.</small>
+        </label>
+
+        <label>
+          Nomor identitas (KTP/KTM)
+          <input
+            type="text"
+            name="nomor_identitas"
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={32}
+            value={formulir.nomor_identitas}
+            onChange={(e) => {
+              e.target.setCustomValidity('');
+              ubah('nomor_identitas', e.target.value);
+            }}
+            pattern="[A-Za-z0-9.\/ \-]*"
+            onInvalid={(e) => e.target.setCustomValidity('Gunakan huruf, angka, spasi, titik, garis miring, atau strip.')}
+            aria-describedby="prf-identitas-bantu"
+          />
+          <small id="prf-identitas-bantu">Opsional. Ditunjukkan saat pengambilan alat.</small>
+        </label>
+
+        <label>
+          Alamat
+          <textarea
+            rows={3}
+            name="alamat"
+            autoComplete="street-address"
+            maxLength={500}
+            value={formulir.alamat}
+            onChange={(e) => ubah('alamat', e.target.value)}
+            aria-describedby="prf-alamat-bantu"
+          />
+          <small id="prf-alamat-bantu">Opsional.</small>
         </label>
 
         {galat && (
