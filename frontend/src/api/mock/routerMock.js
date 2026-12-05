@@ -1004,7 +1004,9 @@ function serahTerimaKembalikan(orderId, body) {
 function dendaPesanan(orderId) {
   const pesanan = db.pesanan.find((p) => p.order_id === String(orderId));
   const daftar = pesanan ? pesanan.denda : [];
-  return sukses(daftar.map(formatDenda));
+  const denda = daftar.map(formatDenda);
+  const totalBelumLunas = denda.filter((d) => d.status_pelunasan === 'BELUM_LUNAS').reduce((n, d) => n + Number(d.nominal), 0);
+  return sukses({ denda, total_belum_lunas: totalBelumLunas });
 }
 
 function formatDenda(d) {

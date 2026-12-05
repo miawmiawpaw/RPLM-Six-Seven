@@ -61,7 +61,7 @@ export default function DetailPesanan() {
         api.denda.pesanan(orderId),
       ]);
       setChecklist(hasilChecklist.status === 'fulfilled' ? hasilChecklist.value.data || [] : []);
-      setDenda(hasilDenda.status === 'fulfilled' ? hasilDenda.value.data || [] : []);
+      setDenda(hasilDenda.status === 'fulfilled' ? hasilDenda.value.data?.denda || [] : []);
     } catch (err) {
       setGalat(err.message);
     } finally {
@@ -157,7 +157,7 @@ export default function DetailPesanan() {
   const bolehBatalkan = p.status === 'MENUNGGU_PEMBAYARAN';
 
   return (
-    <section className="halaman">
+    <section className="halaman psn">
       <nav className="remah">
         <Link to={DAFTAR_PESANAN[peran]}>{peran === PERAN.PETUGAS ? 'Tugas' : 'Pesanan'}</Link> /{' '}
         <span>#{p.kode_pesanan || p.order_id}</span>
@@ -201,29 +201,31 @@ export default function DetailPesanan() {
 
           <section className="blok">
             <h2>Alat yang disewa</h2>
-            <table className="tabel">
-              <thead>
-                <tr>
-                  <th>Alat</th>
-                  <th>Jumlah</th>
-                  <th>Tarif / hari</th>
-                  <th>Subtotal</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((baris, i) => (
-                  <tr key={baris.order_item_id || i}>
-                    <td>
-                      {baris.nama}
-                      {baris.tipe === 'BUNDLE' && <span className="catatan-kecil"> (paket)</span>}
-                    </td>
-                    <td>{baris.kuantitas}</td>
-                    <td>{rupiah(baris.tarif_saat_pesan ?? baris.tarif_harian)}</td>
-                    <td>{rupiah(baris.subtotal ?? baris.tarif_harian * baris.kuantitas)}</td>
+            <div className="adm-gulir">
+              <table className="tabel">
+                <thead>
+                  <tr>
+                    <th>Alat</th>
+                    <th>Jumlah</th>
+                    <th>Tarif / hari</th>
+                    <th>Subtotal</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {items.map((baris, i) => (
+                    <tr key={baris.order_item_id || i}>
+                      <td>
+                        {baris.nama}
+                        {baris.tipe === 'BUNDLE' && <span className="catatan-kecil"> (paket)</span>}
+                      </td>
+                      <td>{baris.kuantitas}</td>
+                      <td>{rupiah(baris.harga_satuan)}</td>
+                      <td>{rupiah(baris.harga_satuan * baris.kuantitas * durasiHari(p.tanggal_mulai, p.tanggal_selesai))}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
 
           {checklist.length > 0 && (
@@ -239,7 +241,7 @@ export default function DetailPesanan() {
                     {c.items.map((it, i) => (
                       <li key={it.checklist_item_id || i}>
                         <strong>{it.nama}</strong> ({it.kode_barang}) — {it.kuantitas} unit, kondisi: {it.kondisi}
-                        {it.kelengkapan && <> · kelengkapan: {it.kelengkapan}</>}
+                        {it.kelengkapan && <> · kelengkapan: {typeof it.kelengkapan === 'string' ? it.kelengkapan : 'lengkap'}</>}
                         {it.catatan && <em> · {it.catatan}</em>}
                       </li>
                     ))}
@@ -252,34 +254,36 @@ export default function DetailPesanan() {
           {denda.length > 0 && (
             <section className="blok">
               <h2>Denda</h2>
-              <table className="tabel">
-                <thead>
-                  <tr>
-                    <th>Jenis</th>
-                    <th>Keterangan</th>
-                    <th>Nominal</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {denda.map((d) => (
-                    <tr key={d.penalty_id}>
-                      <td>{d.tipe}</td>
-                      <td>
-                        {d.tipe === 'DENDA_KETERLAMBATAN'
-                          ? `Terlambat ${d.durasi_terlambat_menit} menit`
-                          : d.alasan_penyesuaian || 'Ganti rugi'}
-                      </td>
-                      <td>{rupiah(d.nominal)}</td>
-                      <td>
-                        <span className={d.status_pelunasan === 'LUNAS' ? 'lencana-status selesai' : 'lencana-status menunggu'}>
-                          {d.status_pelunasan === 'LUNAS' ? 'Lunas' : 'Belum lunas'}
-                        </span>
-                      </td>
+              <div className="adm-gulir">
+                <table className="tabel">
+                  <thead>
+                    <tr>
+                      <th>Jenis</th>
+                      <th>Keterangan</th>
+                      <th>Nominal</th>
+                      <th>Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {denda.map((d) => (
+                      <tr key={d.penalty_id}>
+                        <td>{d.tipe === 'DENDA_KETERLAMBATAN' ? 'Keterlambatan' : 'Ganti rugi'}</td>
+                        <td>
+                          {d.tipe === 'DENDA_KETERLAMBATAN'
+                            ? `Terlambat ${d.durasi_terlambat_menit} menit`
+                            : d.alasan_penyesuaian || 'Ganti rugi'}
+                        </td>
+                        <td>{rupiah(d.nominal)}</td>
+                        <td>
+                          <span className={d.status_pelunasan === 'LUNAS' ? 'lencana-status selesai' : 'lencana-status menunggu'}>
+                            {d.status_pelunasan === 'LUNAS' ? 'Lunas' : 'Belum lunas'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
               <p className="total-besar">Total denda: {rupiah(totalDenda)}</p>
             </section>
           )}

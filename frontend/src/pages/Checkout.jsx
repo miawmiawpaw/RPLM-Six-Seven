@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useKeranjang, keranjangKeBarisPesanan } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../api/client';
-import { rupiah, durasiHari } from '../utils/format';
+import { rupiah, tanggal, durasiHari } from '../utils/format';
 
 /**
  * Checkout — REQ-4.2.8, REQ-4.2.9.
@@ -31,7 +31,7 @@ export default function Checkout() {
   // Pengguna dapat mengisi keranjang tanpa masuk; pada tahap ini ia harus masuk.
   if (!masukAkun) {
     return (
-      <section className="halaman halaman-sempit">
+      <section className="halaman halaman-sempit psn psn-kosong">
         <h1>Masuk untuk melanjutkan</h1>
         <p>Keranjang Anda tersimpan. Masuk dulu untuk menyelesaikan pesanan.</p>
         <Link to="/masuk" className="tombol-utama" state={{ dari: '/checkout' }}>
@@ -46,7 +46,7 @@ export default function Checkout() {
 
   if (baris.length === 0) {
     return (
-      <section className="halaman halaman-sempit">
+      <section className="halaman halaman-sempit psn psn-kosong">
         <h1>Keranjang kosong</h1>
         <p>Tidak ada yang dapat dipesan.</p>
         <Link to="/katalog" className="tombol-utama">
@@ -58,7 +58,7 @@ export default function Checkout() {
 
   if (!tanggalMulai || !tanggalSelesai) {
     return (
-      <section className="halaman halaman-sempit">
+      <section className="halaman halaman-sempit psn psn-kosong">
         <h1>Tanggal belum dipilih</h1>
         <p>Tentukan tanggal sewa di keranjang sebelum melanjutkan.</p>
         <Link to="/keranjang" className="tombol-utama">
@@ -95,7 +95,7 @@ export default function Checkout() {
   }
 
   return (
-    <section className="halaman">
+    <section className="halaman psn">
       <h1>Konfirmasi Pesanan</h1>
 
       <div className="tata-checkout">
@@ -119,34 +119,36 @@ export default function Checkout() {
           <section className="blok">
             <h2>Jadwal sewa</h2>
             <p>
-              {tanggalMulai} sampai {tanggalSelesai} — <strong>{hari} hari</strong>
+              {tanggal(tanggalMulai)} sampai {tanggal(tanggalSelesai)} — <strong>{hari} hari</strong>
             </p>
           </section>
 
           <section className="blok">
             <h2>Rincian alat</h2>
-            <table className="tabel">
-              <thead>
-                <tr>
-                  <th>Alat</th>
-                  <th>Jumlah</th>
-                  <th>Tarif / hari</th>
-                  <th>Subtotal</th>
-                </tr>
-              </thead>
-              <tbody>
-                {baris.map((b) => (
-                  <tr key={`${b.tipe}:${b.id}`}>
-                    <td>
-                      {b.nama} {b.tipe === 'BUNDLE' && <span className="catatan-kecil">(paket)</span>}
-                    </td>
-                    <td>{b.kuantitas}</td>
-                    <td>{rupiah(b.harga)}</td>
-                    <td>{rupiah(b.harga * b.kuantitas * hari)}</td>
+            <div className="adm-gulir">
+              <table className="tabel">
+                <thead>
+                  <tr>
+                    <th>Alat</th>
+                    <th>Jumlah</th>
+                    <th>Tarif / hari</th>
+                    <th>Subtotal</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {baris.map((b) => (
+                    <tr key={`${b.tipe}:${b.id}`}>
+                      <td>
+                        {b.nama} {b.tipe === 'BUNDLE' && <span className="catatan-kecil">(paket)</span>}
+                      </td>
+                      <td>{b.kuantitas}</td>
+                      <td>{rupiah(b.harga)}</td>
+                      <td>{rupiah(b.harga * b.kuantitas * hari)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
 
           <section className="blok">

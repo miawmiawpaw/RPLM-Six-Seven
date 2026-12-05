@@ -65,7 +65,7 @@ export default function PesananSaya() {
   ];
 
   return (
-    <section className="halaman">
+    <section className="halaman psn">
       <h1>Pesanan Saya</h1>
 
       <div className="baris-filter">
