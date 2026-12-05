@@ -2,6 +2,7 @@ const cron = require('node-cron');
 const db = require('../config/database');
 const { STATUS_PESANAN } = require('../constants');
 const orderService = require('../modules/order/order.service');
+const { pengingatPengembalian } = require('../modules/notification/notification.service');
 
 /**
  * Scheduler — ADR-15: node-cron di dalam proses aplikasi.
@@ -49,22 +50,11 @@ async function batalkanPesananKedaluwarsa() {
   return dibatalkan;
 }
 
-/**
- * REQ-4.5.5 — pengingat pengembalian H-1 sebelum tanggal selesai.
- * Kerangka: pengiriman email belum diimplementasikan (menunggu modul notifikasi).
- */
+/** REQ-4.5.5 — pengingat pengembalian H-1 sebelum tanggal selesai. */
 async function kirimPengingatPengembalian() {
-  const besok = new Date(Date.now() + 86400000);
-
-  const akanKembali = await db('Order')
-    .join('User', 'User.user_id', 'Order.user_id')
-    .where('Order.status', STATUS_PESANAN.SEDANG_DISEWA)
-    .where('Order.tanggal_selesai', besok.toISOString().slice(0, 10))
-    .select('Order.order_id', 'Order.kode_pesanan', 'User.email', 'User.nama');
-
-  // TODO: sambungkan ke modul notifikasi email setelah ADR penyedia SMTP final.
-  console.log(`[SCHEDULER] ${akanKembali.length} pengingat pengembalian perlu dikirim.`);
-  return akanKembali.length;
+  const terkirim = await pengingatPengembalian();
+  console.log(`[SCHEDULER] ${terkirim} pengingat pengembalian terkirim.`);
+  return terkirim;
 }
 
 /** Daftarkan seluruh job. Dipanggil sekali dari server.js. */

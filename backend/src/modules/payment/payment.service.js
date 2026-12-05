@@ -4,6 +4,7 @@ const { NotFoundError, ForbiddenError } = require('../../utils/errors');
 const { catatAudit, AKSI_AUDIT } = require('../../middleware/auditLogger');
 const orderService = require('../order/order.service');
 const { penyediaAktif } = require('./providers');
+const notifikasi = require('../notification/notification.service');
 
 /**
  * Modul pembayaran — REQ-4.4.1 s.d. REQ-4.4.7.
@@ -32,7 +33,9 @@ async function tanganiNotifikasi({ rawBody, headers = {}, ip = null }) {
   const pesanan = await db('Order').where({ kode_pesanan: notif.kodePesanan }).first();
   if (!pesanan) throw new NotFoundError(`Pesanan dengan kode ${notif.kodePesanan} tidak ditemukan.`);
 
-  return db.transaction(async (trx) => {
+  let baruDibayar = false;
+
+  const hasil = await db.transaction(async (trx) => {
     // ─── Idempotensi (FR-034) ────────────────────────────────────────────────
     const duplikat = (sudahAda) => ({
       status: 'diabaikan',
@@ -81,6 +84,7 @@ async function tanganiNotifikasi({ rawBody, headers = {}, ip = null }) {
         keterangan: `Pembayaran dikonfirmasi ${penyedia.nama} (${notif.idTransaksi}).`,
         trx,
       });
+      baruDibayar = true;
     }
 
     // Pesanan kedaluwarsa di sisi gateway sekaligus membatalkannya di sisi kita.
@@ -99,6 +103,14 @@ async function tanganiNotifikasi({ rawBody, headers = {}, ip = null }) {
 
     return { status: 'diproses', payment_id: String(paymentId), status_pembayaran: notif.status };
   });
+
+  // REQ-4.4.6 — di luar transaksi: email tidak boleh menahan atau membatalkan pencatatan pembayaran.
+  if (baruDibayar) {
+    await notifikasi
+      .konfirmasiPembayaran(pesanan.order_id)
+      .catch((err) => console.error('[EMAIL] Konfirmasi pembayaran gagal:', err.message));
+  }
+  return hasil;
 }
 
 /**

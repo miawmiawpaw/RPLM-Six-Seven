@@ -336,3 +336,41 @@ test('alat yang terikat pesanan atau komponen paket tidak bisa dinonaktifkan', a
   const komponen = (await db('BundleItem').first()).item_id; // dari data seed
   assert.equal((await hapus(komponen)).json.code, 'ALAT_KOMPONEN_PAKET');
 });
+
+// ─── Notifikasi email ─────────────────────────────────────────────────────────
+
+const { pengingatPengembalian } = require('../src/modules/notification/notification.service');
+const logNotif = (jenis) => db('NotificationLog').where({ jenis });
+
+test('konfirmasi pembayaran dikirim sekali, walau webhook berulang; tidak ada email saat pending', async (t) => {
+  if (lewati(t)) return;
+  assert.equal(config.mail.apiToken, '', 'tes tidak boleh memakai token email asli');
+  const user = await buatPengguna('notif-bayar@uji.test');
+  const p = await pesan(user, await buatAlat('UJI-NOTIF-A', 1));
+  const jenis = `KONFIRMASI_BAYAR:${p.order_id}`;
+
+  await kirimNotifikasi(p, 'tid-n', 'pending');
+  assert.equal((await logNotif(jenis)).length, 0);
+  await kirimNotifikasi(p, 'tid-n', 'settlement');
+  await kirimNotifikasi(p, 'tid-n', 'settlement');
+  const log = await logNotif(jenis);
+  assert.equal(log.length, 1);
+  assert.equal(log[0].tujuan, 'notif-bayar@uji.test');
+  assert.equal(log[0].status_kirim, 'TERKIRIM');
+});
+
+test('pengingat hanya untuk sewa yang berakhir besok dan tidak terkirim dua kali', async (t) => {
+  if (lewati(t)) return;
+  const user = await buatPengguna('notif-ingat@uji.test');
+  const alat = await buatAlat('UJI-NOTIF-B', 5);
+  const besok = await pesan(user, alat, 1, hariKe(0), hariKe(1));
+  const lusa = await pesan(user, alat, 1, hariKe(0), hariKe(2));
+  const belumDiambil = await pesan(user, alat, 1, hariKe(0), hariKe(1));
+  await db('Order').whereIn('order_id', [besok.order_id, lusa.order_id]).update({ status: 'SEDANG_DISEWA' });
+
+  assert.equal(await pengingatPengembalian(), 1);
+  assert.equal(await pengingatPengembalian(), 0, 'dijalankan ulang tidak mengirim lagi');
+  assert.equal((await logNotif(`PENGINGAT_KEMBALI:${besok.order_id}`)).length, 1);
+  assert.equal((await logNotif(`PENGINGAT_KEMBALI:${lusa.order_id}`)).length, 0);
+  assert.equal((await logNotif(`PENGINGAT_KEMBALI:${belumDiambil.order_id}`)).length, 0);
+});
