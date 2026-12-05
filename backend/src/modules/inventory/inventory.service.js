@@ -271,9 +271,22 @@ async function daftarBundle({ sertakanNonaktif = true } = {}) {
   }));
 }
 
+/** Komponen harus unik, ada, dan masih aktif; tanpa ini galat indeks muncul sebagai 500. */
+async function periksaKomponen(trx, komponen) {
+  const ids = komponen.map((k) => Number(k.item_id));
+  if (new Set(ids).size !== ids.length) {
+    throw new ConflictError('Satu alat hanya boleh muncul sekali dalam paket; naikkan jumlahnya.', 'KOMPONEN_GANDA');
+  }
+  const aktif = await trx('Item').whereIn('item_id', ids).where('is_aktif', true).select('item_id');
+  if (aktif.length !== ids.length) {
+    throw new ConflictError('Ada komponen yang tidak ditemukan atau sudah nonaktif.', 'KOMPONEN_TIDAK_VALID');
+  }
+}
+
 /** REQ-4.3.6 — buat paket bundle beserta komposisinya. */
 async function buatBundle({ nama, deskripsi, harga_bundle, komponen }, aktorId) {
   return db.transaction(async (trx) => {
+    await periksaKomponen(trx, komponen);
     const [bundleId] = await trx('Bundle').insert({
       nama,
       deskripsi: deskripsi || null,
@@ -303,6 +316,12 @@ async function ubahBundle(bundleId, { komponen, ...perubahan }, aktorId) {
   return db.transaction(async (trx) => {
     const sebelum = await trx('Bundle').where({ bundle_id: bundleId }).first();
     if (!sebelum) throw new NotFoundError('Paket tidak ditemukan.');
+
+    if (Array.isArray(komponen)) await periksaKomponen(trx, komponen);
+    // Mengaktifkan lagi paket yang komponennya sudah nonaktif akan menjual alat yang tidak ada.
+    if (perubahan.is_aktif && !komponen) {
+      await periksaKomponen(trx, await trx('BundleItem').where({ bundle_id: bundleId }).select('item_id'));
+    }
 
     if (Object.keys(perubahan).length > 0) {
       await trx('Bundle').where({ bundle_id: bundleId }).update({ ...perubahan, updated_at: trx.fn.now() });

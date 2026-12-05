@@ -374,3 +374,39 @@ test('pengingat hanya untuk sewa yang berakhir besok dan tidak terkirim dua kali
   assert.equal((await logNotif(`PENGINGAT_KEMBALI:${lusa.order_id}`)).length, 0);
   assert.equal((await logNotif(`PENGINGAT_KEMBALI:${belumDiambil.order_id}`)).length, 0);
 });
+
+// ─── Paket bundle (admin) ─────────────────────────────────────────────────────
+
+test('admin merakit paket; komponen ganda, tak dikenal, atau kosong ditolak; stok komponen ikut terkunci', async (t) => {
+  if (lewati(t)) return;
+  const token = await tokenAdmin();
+  const tenda = await buatAlat('PKT-TENDA', 1, 50000);
+  const matras = await buatAlat('PKT-MATRAS', 2, 10000);
+  const body = { nama: 'Paket Uji', harga_bundle: 55000, komponen: [{ item_id: tenda, kuantitas: 1 }, { item_id: matras, kuantitas: 2 }] };
+  const kirimPaket = (b) => kirim('/inventory/bundles', { metode: 'POST', token, body: b });
+
+  assert.equal((await kirimPaket({ ...body, komponen: [body.komponen[0], body.komponen[0]] })).json.code, 'KOMPONEN_GANDA');
+  assert.equal((await kirimPaket({ ...body, komponen: [{ item_id: 999999, kuantitas: 1 }] })).json.code, 'KOMPONEN_TIDAK_VALID');
+
+  const baru = await kirimPaket(body);
+  assert.equal(baru.status, 201);
+  const id = baru.json.data.bundle.bundle_id;
+  assert.equal((await kirim(`/inventory/bundles/${id}`, { metode: 'PATCH', token, body: { komponen: [] } })).status, 400);
+
+  const user = await buatPengguna('paket@uji.test');
+  await orderService.buatPesanan({ userId: user, barisKeranjang: [{ tipe: 'BUNDLE', bundle_id: id, kuantitas: 1 }], tanggalMulai: hariKe(40), tanggalSelesai: hariKe(41) });
+  await assert.rejects(() => pesan(user, tenda, 1, hariKe(40), hariKe(41)), { name: 'StockUnavailableError' });
+  await assert.rejects(() => pesan(user, matras, 1, hariKe(40), hariKe(41)), { name: 'StockUnavailableError' });
+});
+
+test('paket tidak bisa diaktifkan lagi bila komponennya sudah nonaktif', async (t) => {
+  if (lewati(t)) return;
+  const token = await tokenAdmin();
+  const alat = await buatAlat('PKT-LAMA', 1);
+  const baru = await kirim('/inventory/bundles', { metode: 'POST', token, body: { nama: 'Paket Lama', harga_bundle: 5000, komponen: [{ item_id: alat, kuantitas: 1 }] } });
+  const ubah = (b) => kirim(`/inventory/bundles/${baru.json.data.bundle.bundle_id}`, { metode: 'PATCH', token, body: b });
+
+  assert.equal((await ubah({ is_aktif: false })).status, 200);
+  assert.equal((await kirim(`/inventory/items/${alat}`, { metode: 'DELETE', token })).status, 200);
+  assert.equal((await ubah({ is_aktif: true })).json.code, 'KOMPONEN_TIDAK_VALID');
+});

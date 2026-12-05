@@ -57,6 +57,7 @@ const skemaUbahBundle = z.object({
   is_aktif: z.coerce.boolean().optional(),
   komponen: z
     .array(z.object({ item_id: z.coerce.number().int().positive(), kuantitas: z.coerce.number().int().min(1) }))
+    .min(1, 'Paket harus memiliki minimal satu komponen.')
     .optional(),
 });
 
