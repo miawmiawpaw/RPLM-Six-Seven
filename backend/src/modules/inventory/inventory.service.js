@@ -74,6 +74,27 @@ async function ambilAlat(itemId, trx = db) {
   return formatAlat(item);
 }
 
+/**
+ * REQ-4.3.4 — riwayat penyewaan satu alat, termasuk yang tersewa lewat paket.
+ * Dibaca dari StockReservation karena di sanalah komponen paket tercatat per alat.
+ * shortcut: 50 pesanan terbaru saja, tambah paginasi bila admin perlu lebih jauh.
+ */
+async function riwayatAlat(itemId) {
+  await ambilAlat(itemId);
+  const baris = await db('StockReservation as r')
+    .join('Order as o', 'o.order_id', 'r.order_id')
+    .join('User as u', 'u.user_id', 'o.user_id')
+    .where('r.item_id', itemId)
+    .groupBy('o.order_id', 'o.kode_pesanan', 'u.nama', 'o.tanggal_mulai', 'o.tanggal_selesai', 'o.status')
+    .select('o.order_id', 'o.kode_pesanan', 'u.nama as pelanggan', 'o.tanggal_mulai', 'o.tanggal_selesai', 'o.status')
+    .sum({ kuantitas: 'r.kuantitas' })
+    .orderBy('o.tanggal_mulai', 'desc')
+    .orderBy('o.order_id', 'desc')
+    .limit(50);
+
+  return baris.map((b) => ({ ...b, order_id: String(b.order_id), kuantitas: Number(b.kuantitas) }));
+}
+
 /** Ubah galat indeks unik menjadi pesan yang dapat dipahami admin (sebelumnya 500). */
 function tolakKodeGanda(err) {
   if (err.code === 'ER_DUP_ENTRY') throw new ConflictError('Kode barang sudah dipakai alat lain.', 'KODE_BARANG_GANDA');
@@ -353,6 +374,7 @@ async function ubahBundle(bundleId, { komponen, ...perubahan }, aktorId) {
 module.exports = {
   daftarAlat,
   ambilAlat,
+  riwayatAlat,
   tambahAlat,
   ubahAlat,
   hapusAlat,

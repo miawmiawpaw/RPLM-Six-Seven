@@ -239,6 +239,7 @@ export const api = {
   inventaris: {
     alat: (kueri = {}) => panggil(`/inventory/items${kueriString(kueri)}`),
     detailAlat: (id) => panggil(`/inventory/items/${id}`),
+    riwayatAlat: (id) => panggil(`/inventory/items/${id}/history`),
     tambahAlat: (data) => panggil('/inventory/items', { metode: 'POST', body: data }),
     ubahAlat: (id, data) => panggil(`/inventory/items/${id}`, { metode: 'PATCH', body: data }),
     hapusAlat: (id) => panggil(`/inventory/items/${id}`, { metode: 'DELETE' }),

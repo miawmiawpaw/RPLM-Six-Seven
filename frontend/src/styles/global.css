@@ -2061,3 +2061,4 @@ svg.ph, [class^="ph-"] { flex: none; }
 .adm-foto { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .adm-foto li { display: grid; gap: 6px; justify-items: center; }
 .adm-foto img { object-fit: cover; border-radius: 8px; }
+.adm-gulir { overflow-x: auto; }

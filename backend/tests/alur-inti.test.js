@@ -432,3 +432,24 @@ test('admin menambah dan menghapus foto lewat URL; skema selain http(s) ditolak;
   assert.equal((await kirim(`/media/${baru.json.data.media.media_id}`, { metode: 'DELETE', token })).status, 200);
   assert.equal((await kirim(`/media/item/${alat}`, { token })).json.data.length, 0);
 });
+
+// ─── Riwayat sewa per alat (REQ-4.3.4) ────────────────────────────────────────
+
+test('riwayat alat memuat pesanan satuan dan lewat paket, tidak memuat pesanan alat lain', async (t) => {
+  if (lewati(t)) return;
+  const token = await tokenAdmin();
+  const user = await buatPengguna('riwayat@uji.test');
+  const alat = await buatAlat('UJI-RIWAYAT', 5);
+  const lain = await buatAlat('UJI-RIWAYAT-LAIN', 5);
+  const satuan = await pesan(user, alat, 2);
+  await pesan(user, lain);
+  const paket = await kirim('/inventory/bundles', { metode: 'POST', token, body: { nama: 'Paket Riwayat', harga_bundle: 5000, komponen: [{ item_id: alat, kuantitas: 1 }] } });
+  const lewatPaket = await orderService.buatPesanan({ userId: user, barisKeranjang: [{ tipe: 'BUNDLE', bundle_id: paket.json.data.bundle.bundle_id, kuantitas: 1 }], tanggalMulai: hariKe(60), tanggalSelesai: hariKe(61) });
+
+  const { status, json } = await kirim(`/inventory/items/${alat}/history`, { token });
+  assert.equal(status, 200);
+  assert.deepEqual(json.data.map((r) => [r.order_id, r.kuantitas]), [[String(lewatPaket.order_id), 1], [String(satuan.order_id), 2]]);
+  assert.equal(json.data[0].tanggal_mulai, hariKe(60));
+  assert.equal((await kirim('/inventory/items/999999/history', { token })).status, 404);
+  assert.equal((await kirim(`/inventory/items/${alat}/history`)).status, 401);
+});

@@ -737,6 +737,16 @@ function inventarisHapus(itemId) {
   return { status: 'sukses', message: 'Alat dinonaktifkan.' };
 }
 
+function inventarisRiwayat(itemId) {
+  const daftar = db.pesanan.flatMap((p) => {
+    const kuantitas = p.items.filter((i) => String(i.item_id) === itemId).reduce((n, i) => n + Number(i.kuantitas), 0);
+    if (!kuantitas) return [];
+    const { order_id, kode_pesanan, tanggal_mulai, tanggal_selesai, status } = p;
+    return [{ order_id, kode_pesanan, pelanggan: 'Pelanggan Demo', tanggal_mulai, tanggal_selesai, status, kuantitas }];
+  });
+  return sukses(daftar);
+}
+
 function inventarisStokMenipis() {
   const daftar = db.alat
     .filter((a) => a.is_aktif && a.stok_fisik <= a.stok_minimum)
@@ -1433,6 +1443,7 @@ const rute = [
 
   // Inventaris
   ['GET', /^\/inventory\/items\/low-stock$/, () => inventarisStokMenipis()],
+  ['GET', /^\/inventory\/items\/([^/]+)\/history$/, (m) => inventarisRiwayat(m[1])],
   ['GET', /^\/inventory\/items\/([^/]+)$/, (m) => inventarisDetail(m[1])],
   ['GET', /^\/inventory\/items$/, (m, q) => inventarisAlat(q)],
   ['POST', /^\/inventory\/items$/, (m, q, body) => inventarisTambah(body)],

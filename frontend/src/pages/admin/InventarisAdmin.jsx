@@ -3,6 +3,7 @@ import { api } from '../../api/client';
 import { rupiah } from '../../utils/format';
 import FormulirAlat from './FormulirAlat';
 import PaketAdmin from './PaketAdmin';
+import RiwayatAlat from './RiwayatAlat';
 
 /**
  * Inventaris — REQ-4.3.1 .. REQ-4.3.9.
@@ -25,6 +26,7 @@ export default function InventarisAdmin() {
   const [sedangUbah, setSedangUbah] = useState(null);
   // null = formulir tertutup, {} = tambah alat, { alat } = ubah alat.
   const [formulir, setFormulir] = useState(null);
+  const [riwayat, setRiwayat] = useState(null);
 
   const muat = useCallback(async () => {
     setMemuat(true);
@@ -116,6 +118,8 @@ export default function InventarisAdmin() {
           }}
         />
       )}
+
+      {riwayat && <RiwayatAlat key={riwayat.item_id} alat={riwayat} onTutup={() => setRiwayat(null)} />}
 
       <div className="baris-filter">
         <label>
@@ -213,6 +217,9 @@ export default function InventarisAdmin() {
                   <td className="sel-aksi">
                     <button type="button" className="tombol-kecil" onClick={() => { setPesan(null); setFormulir({ alat: a }); }} aria-label={`Ubah ${a.nama}`}>
                       Ubah
+                    </button>
+                    <button type="button" className="tombol-kecil" onClick={() => setRiwayat(a)} aria-label={`Riwayat sewa ${a.nama}`}>
+                      Riwayat
                     </button>
                     <button
                       type="button"

@@ -95,6 +95,14 @@ router.get(
   })
 );
 
+/** GET /api/inventory/items/:id/history — REQ-4.3.4 */
+router.get(
+  '/items/:id/history',
+  asyncHandler(async (req, res) => {
+    res.json({ status: 'sukses', data: await service.riwayatAlat(req.params.id) });
+  })
+);
+
 /** POST /api/inventory/items — REQ-4.3.2 */
 router.post(
   '/items',
