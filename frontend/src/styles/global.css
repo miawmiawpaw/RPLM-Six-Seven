@@ -906,11 +906,13 @@ textarea {
   background: #fafcfb;
 }
 
+/* Jangan menjadikan <td> flex: ia keluar dari tata letak tabel dan garis barisnya tidak sejajar. */
 .sel-aksi {
   white-space: nowrap;
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
+}
+
+.sel-aksi > * + * {
+  margin-left: 6px;
 }
 
 .baris-perhatian {
