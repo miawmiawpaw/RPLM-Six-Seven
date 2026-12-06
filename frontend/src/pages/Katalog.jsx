@@ -220,7 +220,7 @@ export default function Katalog() {
 
         <div className="kat-hasil">
           {memuat && <p role="status">Memuat katalog…</p>}
-          {galat && <p className="pesan-galat">{galat}</p>}
+          {galat && <p className="pesan-galat" role="alert">{galat}</p>}
 
           {!memuat && !galat && (
             <>

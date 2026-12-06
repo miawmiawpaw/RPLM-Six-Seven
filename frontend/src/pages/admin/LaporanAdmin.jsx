@@ -202,6 +202,7 @@ function LaporanPenyewaan({ data }) {
       {pesanan.length === 0 ? (
         <p className="pesan-kosong">Tidak ada pesanan pada rentang tanggal ini.</p>
       ) : (
+        <div className="adm-gulir">
         <table className="tabel">
           <thead>
             <tr>
@@ -228,6 +229,7 @@ function LaporanPenyewaan({ data }) {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </>
   );
@@ -258,6 +260,7 @@ function LaporanPemanfaatan({ data }) {
       {alat.length === 0 ? (
         <p className="pesan-kosong">Tidak ada data pemanfaatan pada rentang ini.</p>
       ) : (
+        <div className="adm-gulir">
         <table className="tabel">
           <thead>
             <tr>
@@ -291,6 +294,7 @@ function LaporanPemanfaatan({ data }) {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </>
   );
@@ -326,6 +330,7 @@ function LaporanPendapatan({ data }) {
       {rincian.length === 0 ? (
         <p className="pesan-kosong">Tidak ada pembayaran berhasil pada rentang ini.</p>
       ) : (
+        <div className="adm-gulir">
         <table className="tabel">
           <thead>
             <tr>
@@ -348,6 +353,7 @@ function LaporanPendapatan({ data }) {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </>
   );

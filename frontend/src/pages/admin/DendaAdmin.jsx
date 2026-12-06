@@ -137,7 +137,7 @@ function BagianPelunasan() {
       )}
 
       {memuat && <p role="status">Memuat data denda…</p>}
-      {galat && <p className="pesan-galat">{galat}</p>}
+      {galat && <p className="pesan-galat" role="alert">{galat}</p>}
 
       {!memuat && !galat && daftar.length === 0 && (
         <p className="pesan-kosong">Tidak ada denda yang perlu ditangani. Bagus.</p>
@@ -161,6 +161,7 @@ function BagianPelunasan() {
               <span className={kelasStatus(p.status)}>{labelStatus(p.status)}</span>
             </div>
 
+            <div className="adm-gulir">
             <table className="tabel">
               <thead>
                 <tr>
@@ -213,6 +214,7 @@ function BagianPelunasan() {
                 ))}
               </tbody>
             </table>
+            </div>
 
             <p className="total-besar">
               Total denda: {rupiah((p.denda || []).reduce((j, d) => j + Number(d.nominal), 0))}
@@ -319,9 +321,10 @@ function BagianTarif() {
       )}
 
       {memuat && <p role="status">Memuat tarif…</p>}
-      {galat && <p className="pesan-galat">{galat}</p>}
+      {galat && <p className="pesan-galat" role="alert">{galat}</p>}
 
       {tarif.length > 0 && (
+        <div className="adm-gulir">
         <table className="tabel">
           <thead>
             <tr>
@@ -342,6 +345,7 @@ function BagianTarif() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
 
       {!memuat && tarif.length === 0 && (

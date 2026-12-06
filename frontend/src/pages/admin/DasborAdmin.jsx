@@ -37,7 +37,7 @@ export default function DasborAdmin() {
   if (galat) {
     return (
       <section className="halaman">
-        <p className="pesan-galat">{galat}</p>
+        <p className="pesan-galat" role="alert">{galat}</p>
         <button type="button" className="tombol-sekunder" onClick={muat}>
           Coba lagi
         </button>
@@ -76,6 +76,7 @@ export default function DasborAdmin() {
       {data.pesanan_terbaru?.length > 0 && (
         <section className="blok">
           <h2>Pesanan terbaru</h2>
+          <div className="adm-gulir">
           <table className="tabel">
             <thead>
               <tr>
@@ -102,6 +103,7 @@ export default function DasborAdmin() {
               ))}
             </tbody>
           </table>
+          </div>
         </section>
       )}
 

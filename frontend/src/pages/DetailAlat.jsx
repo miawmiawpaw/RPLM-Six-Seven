@@ -89,7 +89,7 @@ export default function DetailAlat() {
   if (galat) {
     return (
       <section className="halaman">
-        <p className="pesan-galat">{galat}</p>
+        <p className="pesan-galat" role="alert">{galat}</p>
         <Link to="/katalog">Kembali ke katalog</Link>
       </section>
     );
@@ -305,7 +305,7 @@ export default function DetailAlat() {
 
             <div aria-live="polite">
               {pesan && (
-                <p className={pesan.jenis === 'galat' ? 'pesan-galat' : 'pesan-sukses'}>{pesan.teks}</p>
+                <p className={pesan.jenis === 'galat' ? 'pesan-galat' : 'pesan-sukses'} role={pesan.jenis === 'galat' ? 'alert' : 'status'}>{pesan.teks}</p>
               )}
             </div>
 

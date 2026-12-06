@@ -142,7 +142,7 @@ export default function DetailPesanan() {
   if (galat) {
     return (
       <section className="halaman">
-        <p className="pesan-galat">{galat}</p>
+        <p className="pesan-galat" role="alert">{galat}</p>
         <Link to={DAFTAR_PESANAN[peran]}>Kembali ke daftar pesanan</Link>
       </section>
     );

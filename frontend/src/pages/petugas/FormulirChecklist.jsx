@@ -138,7 +138,7 @@ export default function FormulirChecklist() {
   if (galat && !pesanan) {
     return (
       <section className="halaman">
-        <p className="pesan-galat">{galat}</p>
+        <p className="pesan-galat" role="alert">{galat}</p>
         <Link to="/petugas/tugas">Kembali ke daftar tugas</Link>
       </section>
     );
@@ -175,6 +175,7 @@ export default function FormulirChecklist() {
       </section>
 
       <form onSubmit={kirim} className="formulir-checklist">
+        <div className="adm-gulir">
         <table className="tabel tabel-checklist">
           <thead>
             <tr>
@@ -255,6 +256,7 @@ export default function FormulirChecklist() {
             ))}
           </tbody>
         </table>
+        </div>
 
         <button type="button" className="tombol-sekunder" onClick={tambahBaris}>
           Tambah baris
@@ -307,7 +309,7 @@ export default function FormulirChecklist() {
         )}
 
         {adaBarisTidakLengkap && (
-          <p className="pesan-galat">Ada baris yang belum lengkap. Lengkapi atau hapus baris itu.</p>
+          <p className="pesan-galat" role="alert">Ada baris yang belum lengkap. Lengkapi atau hapus baris itu.</p>
         )}
 
         {galat && (

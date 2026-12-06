@@ -143,13 +143,14 @@ export default function PesananAdmin() {
       )}
 
       {memuat && <p role="status">Memuat pesanan…</p>}
-      {galat && <p className="pesan-galat">{galat}</p>}
+      {galat && <p className="pesan-galat" role="alert">{galat}</p>}
 
       {!memuat && !galat && pesanan.length === 0 && (
         <p className="pesan-kosong">Tidak ada pesanan yang cocok dengan filter ini.</p>
       )}
 
       {pesanan.length > 0 && (
+        <div className="adm-gulir">
         <table className="tabel">
           <thead>
             <tr>
@@ -202,6 +203,7 @@ export default function PesananAdmin() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
 
       {jumlahHalaman > 1 && (

@@ -54,7 +54,7 @@ export default function AturUlangKataSandi() {
     return (
       <section className="halaman halaman-sempit">
         <h1>Kata sandi diperbarui</h1>
-        <p className="pesan-sukses">
+        <p className="pesan-sukses" role="status">
           Kata sandi Anda berhasil diubah. Mengalihkan ke halaman masuk…
         </p>
         <Link to="/masuk" className="tombol-utama">

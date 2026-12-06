@@ -23,7 +23,7 @@ export default function VerifikasiEmail() {
     <section className="halaman halaman-sempit">
       <h1>Verifikasi email</h1>
       {status === 'memuat' && <p role="status">Memverifikasi…</p>}
-      {status === 'sukses' && <p className="pesan-sukses">Email berhasil diverifikasi. Akun Anda sudah dapat dipakai.</p>}
+      {status === 'sukses' && <p className="pesan-sukses" role="status">Email berhasil diverifikasi. Akun Anda sudah dapat dipakai.</p>}
       {status === 'galat' && <p className="pesan-galat" role="alert">{pesan}</p>}
       <Link to="/masuk" className="tombol-utama">Masuk</Link>
     </section>

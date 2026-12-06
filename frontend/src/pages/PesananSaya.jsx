@@ -83,7 +83,7 @@ export default function PesananSaya() {
       </div>
 
       {memuat && <p role="status">Memuat pesanan…</p>}
-      {galat && <p className="pesan-galat">{galat}</p>}
+      {galat && <p className="pesan-galat" role="alert">{galat}</p>}
 
       {!memuat && !galat && pesanan.length === 0 && (
         <p className="pesan-kosong">

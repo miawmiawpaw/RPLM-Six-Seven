@@ -172,13 +172,14 @@ export default function InventarisAdmin() {
       )}
 
       {memuat && <p role="status">Memuat inventaris…</p>}
-      {galat && <p className="pesan-galat">{galat}</p>}
+      {galat && <p className="pesan-galat" role="alert">{galat}</p>}
 
       {!memuat && !galat && items.length === 0 && (
         <p className="pesan-kosong">Tidak ada alat yang cocok.</p>
       )}
 
       {items.length > 0 && (
+        <div className="adm-gulir">
         <table className="tabel">
           <thead>
             <tr>
@@ -266,6 +267,7 @@ export default function InventarisAdmin() {
             })}
           </tbody>
         </table>
+        </div>
       )}
 
       <p className="catatan-kecil">

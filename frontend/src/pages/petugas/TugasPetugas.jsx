@@ -52,7 +52,7 @@ export default function TugasPetugas() {
   if (galat) {
     return (
       <section className="halaman">
-        <p className="pesan-galat">{galat}</p>
+        <p className="pesan-galat" role="alert">{galat}</p>
         <button type="button" className="tombol-sekunder" onClick={muat}>
           Coba lagi
         </button>

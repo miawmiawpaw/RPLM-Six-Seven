@@ -1795,7 +1795,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 96px; }
 
 /* ─── Footer: teks terbaca di atas ilustrasi (kontras AA) ────────────────────── */
 .meadow-footer-main { position: relative; }
-.meadow-footer-main::before { content: ''; position: absolute; z-index: -1; top: -24px; bottom: -120px; left: 50%; width: 100vw; margin-left: -50vw; background: linear-gradient(180deg, rgba(37,48,25,0), rgba(37,48,25,.1) 24px); pointer-events: none; }
+.meadow-footer-main::before { content: ''; position: absolute; z-index: -1; top: -24px; bottom: -120px; left: 50%; width: 100vw; margin-left: -50vw; background: linear-gradient(180deg, rgba(37,48,25,0), rgba(37,48,25,.82) 28px); pointer-events: none; }
 .meadow-footer-links a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 
 /* ─── Tombol bergaya tautan (mis. "Urungkan") ────────────────────────────────── */
@@ -2089,4 +2089,13 @@ svg.ph, [class^="ph-"] { flex: none; }
 .psn .kolom-utama { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 800px) {
   .psn .tata-checkout, .psn .tata-detail-pesanan { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Perangkat sentuh: target minimal 44px (PRODUCT.md, WCAG 2.5.5). Pointer halus tetap rapat untuk tabel admin. */
+@media (pointer: coarse) {
+  .tombol-kecil, .tombol-hapus, .tautan-kondisi, .kat-halaman button, .auth-mata, input:not([type=checkbox]):not([type=radio]), select, textarea { min-height: 44px; }
+  .auth-mata { min-width: 44px; }
+  .kat-halaman button { min-width: 44px; }
+  .auth-setuju { min-height: 44px; }
+  input[type=checkbox], input[type=radio] { width: 22px; height: 22px; }
 }
