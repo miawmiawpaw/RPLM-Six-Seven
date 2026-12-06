@@ -134,6 +134,7 @@ code {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .konten {
@@ -1060,7 +1061,7 @@ textarea {
 @media (max-width: 560px) { .meadow-footer-cta .tombol-utama { width: 100%; } }
 
 /* ─── Masuk & Daftar — Figma "Login / Register — Desktop / 1440" ───────────── */
-.auth { display: grid; grid-template-columns: 520px minmax(0, 1fr); min-height: 100vh; background: var(--latar); color: var(--teks); font-family: Inter, sans-serif; }
+.auth { display: grid; grid-template-columns: 520px minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; background: var(--latar); color: var(--teks); font-family: Inter, sans-serif; }
 .auth-panel { position: relative; display: flex; flex-direction: column; overflow: hidden; padding: 54px 60px 40px; background: var(--kabut); }
 .auth-merek { display: flex; align-items: center; gap: 12px; color: var(--teks); text-decoration: none; }
 .auth-merek img { width: auto; height: 32px; }
@@ -1583,4 +1584,7 @@ select { appearance: none; padding-right: 40px; background-image: url("data:imag
 }
 @media (max-width: 560px) { .header { padding: 12px 16px; } }
 @media (max-width: 380px) { .header { padding: 10px 12px; gap: 8px; } .merek { gap: 8px; min-width: 0; } .merek img { height: 28px; } .merek strong { font-size: 15px; line-height: 20px; } .aksi-header { gap: 4px; } }
+.halaman-pesan { padding-bottom: 0; }
+.hukum h2 { margin-top: 32px; }
+.hukum ul { padding-left: 20px; }
 .pesan-info { padding: 11px 14px; border: 1px solid #c3d9e9; border-radius: var(--radius); background: var(--info-pudar); color: var(--info); }

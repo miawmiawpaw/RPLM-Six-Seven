@@ -104,6 +104,8 @@ export default function TataLetak() {
   const [terbuka, setTerbuka] = useState(false);
   const [bagian, setBagian] = useState('');
   const tombolMenu = useRef(null);
+  const kontenRef = useRef(null);
+  const pertama = useRef(true);
 
   const menu = masukAkun ? MENU[peran] || [] : PUBLIK;
   // Admin dan petugas sedang bekerja: footer pemasaran diganti baris hak cipta ringkas.
@@ -116,15 +118,28 @@ export default function TataLetak() {
     setTerbuka(false);
     if (!lokasi.hash) {
       window.scrollTo({ top: 0, behavior: 'instant' });
+      // Pembaca layar dan keyboard dipindah ke konten baru; lewati muat pertama agar fokus tidak merebut halaman.
+      if (!pertama.current) kontenRef.current?.focus({ preventScroll: true });
+      pertama.current = false;
       return undefined;
     }
-    // Tinggi halaman bertambah setelah data termuat, sehingga posisi bagian bergeser:
-    // ulangi beberapa kali agar tetap tepat sasaran. shortcut: jeda tetap, ganti ResizeObserver bila ada bagian yang termuat lebih lambat.
+    pertama.current = false;
+    // Tinggi halaman berubah saat data termuat sehingga bagian bergeser: gulir ulang setiap ukuran berubah,
+    // berhenti begitu pengguna menyentuh halaman atau setelah 6 detik.
     const id = decodeURIComponent(lokasi.hash.slice(1));
     const gulir = () => document.getElementById(id)?.scrollIntoView({ behavior: 'instant' });
     gulir();
-    const timer = [300, 900].map((ms) => setTimeout(gulir, ms));
-    return () => timer.forEach(clearTimeout);
+    const amati = new ResizeObserver(gulir);
+    amati.observe(document.body);
+    const henti = () => amati.disconnect();
+    const batas = setTimeout(henti, 6000);
+    const pemicu = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
+    pemicu.forEach((e) => window.addEventListener(e, henti, { once: true, passive: true }));
+    return () => {
+      clearTimeout(batas);
+      amati.disconnect();
+      pemicu.forEach((e) => window.removeEventListener(e, henti));
+    };
   }, [lokasi.pathname, lokasi.hash]);
 
   useEffect(() => {
@@ -220,8 +235,11 @@ export default function TataLetak() {
         </div>
       </header>
       {terbuka && <div className="nav-overlay" onClick={() => setTerbuka(false)} aria-hidden="true" />}
-      <main id="konten" tabIndex={-1} className="konten"><Outlet /></main>
-      {operasional ? <footer className="footer"><img src={logo} alt="" /><p>© 2026 Rental Camping Indonesia</p></footer> : <footer className="meadow-footer" aria-label="Tentang Rental Camping"><img className="meadow-footer-art" src={footerArtwork} alt="" /><div className="meadow-footer-content"><div className="meadow-footer-cta"><h2>Saatnya melangkah lebih jauh.</h2><p className="meadow-footer-accent">Cerita baik menunggu di luar sana.</p><p>Siapkan perlengkapanmu. Sisanya, biarkan alam yang bercerita.</p><Link to="/katalog" className="tombol-utama">Mulai Sewa</Link></div><div className="meadow-footer-divider" /><div className="meadow-footer-main"><div className="meadow-footer-brand"><div><img src={logoTerbalik} alt="" /><strong>Rental Camping</strong></div><p>Penyedia perlengkapan outdoor untuk perjalanan yang lebih nyaman dan berkesan.</p></div><FooterLinks title="JELAJAHI" links={[["Katalog Alat", "/katalog"], ["Paket Sewa", "/#paket"], ["Cara Sewa", "/#cara-sewa"]]} /><FooterLinks title="INFORMASI" links={[["Syarat & Ketentuan", "#"], ["Kebijakan Privasi", "#"], ["Bantuan & FAQ", "/#bantuan"]]} /><FooterLinks title="HUBUNGI KAMI" links={[["Bantuan & FAQ", "/#bantuan"], ["+62 812-3456-7890", "tel:+6281234567890"], ["Yogyakarta, Indonesia", "#"]]} /></div><div className="meadow-footer-divider" /><p className="meadow-footer-copyright">© 2026 Rental Camping Indonesia. Hak Cipta Dilindungi.</p></div></footer>}
+      <main id="konten" ref={kontenRef} tabIndex={-1} className="konten">
+        {lokasi.state?.pesan && lokasi.pathname !== '/masuk' && <div className="halaman halaman-pesan"><p className="pesan-info" role="status">{lokasi.state.pesan}</p></div>}
+        <Outlet />
+      </main>
+      {operasional ? <footer className="footer"><img src={logo} alt="" /><p>© 2026 Rental Camping Indonesia</p></footer> : <footer className="meadow-footer" aria-label="Tentang Rental Camping"><img className="meadow-footer-art" src={footerArtwork} alt="" /><div className="meadow-footer-content"><div className="meadow-footer-cta"><h2>Saatnya melangkah lebih jauh.</h2><p className="meadow-footer-accent">Cerita baik menunggu di luar sana.</p><p>Siapkan perlengkapanmu. Sisanya, biarkan alam yang bercerita.</p><Link to="/katalog" className="tombol-utama">Mulai Sewa</Link></div><div className="meadow-footer-divider" /><div className="meadow-footer-main"><div className="meadow-footer-brand"><div><img src={logoTerbalik} alt="" /><strong>Rental Camping</strong></div><p>Penyedia perlengkapan outdoor untuk perjalanan yang lebih nyaman dan berkesan.</p></div><FooterLinks title="JELAJAHI" links={[["Katalog Alat", "/katalog"], ["Paket Sewa", "/#paket"], ["Cara Sewa", "/#cara-sewa"]]} /><FooterLinks title="INFORMASI" links={[["Syarat & Ketentuan", "/syarat-ketentuan"], ["Kebijakan Privasi", "/kebijakan-privasi"], ["Bantuan & FAQ", "/#bantuan"]]} /><FooterLinks title="HUBUNGI KAMI" links={[["Bantuan & FAQ", "/#bantuan"], ["+62 812-3456-7890", "tel:+6281234567890"], ["Yogyakarta, Indonesia", "#"]]} /></div><div className="meadow-footer-divider" /><p className="meadow-footer-copyright">© 2026 Rental Camping Indonesia. Hak Cipta Dilindungi.</p></div></footer>}
     </div>
   );
 }

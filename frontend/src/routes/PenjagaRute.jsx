@@ -37,7 +37,7 @@ export function RuteTerlindungi({ peranDiizinkan, children }) {
   if (peranDiizinkan && !peranDiizinkan.includes(peran)) {
     // Sudah masuk tetapi perannya tidak berhak — arahkan ke beranda perannya,
     // bukan ke halaman masuk (ia sudah masuk; mengirimnya ke /masuk membingungkan).
-    return <Navigate to={BERANDA_PERAN[peran] || '/'} replace />;
+    return <Navigate to={BERANDA_PERAN[peran] || '/'} state={{ pesan: 'Halaman itu tidak tersedia untuk akunmu.' }} replace />;
   }
 
   return children;

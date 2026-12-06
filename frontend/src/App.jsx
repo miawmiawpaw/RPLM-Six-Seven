@@ -6,6 +6,7 @@ import { PERAN } from './context/AuthContext';
 
 // ─── Halaman publik ──────────────────────────────────────────────────────────
 import Beranda from './pages/Beranda';
+import { SyaratKetentuan, KebijakanPrivasi } from './pages/Hukum';
 import Katalog from './pages/Katalog';
 import DetailAlat from './pages/DetailAlat';
 
@@ -65,6 +66,8 @@ export default function App() {
         {/* ── Publik ─────────────────────────────────────────────────────── */}
         <Route index element={<Beranda />} />
         <Route path="katalog" element={<Katalog />} />
+        <Route path="syarat-ketentuan" element={<SyaratKetentuan />} />
+        <Route path="kebijakan-privasi" element={<KebijakanPrivasi />} />
         <Route path="katalog/:itemId" element={<DetailAlat />} />
 
         {/* Lupa & atur ulang sandi tetap dapat diakses pengguna yang sudah masuk,

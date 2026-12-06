@@ -20,6 +20,7 @@ export default function InventarisAdmin() {
   const [kategori, setKategori] = useState([]);
   const [meta, setMeta] = useState({ total: 0, batas: 20 });
   const [cari, setCari] = useState('');
+  const [ketik, setKetik] = useState('');
   const [saringKategori, setSaringKategori] = useState('');
   const [tampilNonaktif, setTampilNonaktif] = useState(false);
   const [halaman, setHalaman] = useState(1);
@@ -56,6 +57,12 @@ export default function InventarisAdmin() {
   useEffect(() => {
     muat();
   }, [muat]);
+
+  // Cari setelah berhenti mengetik, bukan setiap huruf.
+  useEffect(() => {
+    const t = setTimeout(() => { setCari(ketik); setHalaman(1); }, 350);
+    return () => clearTimeout(t);
+  }, [ketik]);
 
   async function ubahKondisi(itemId, statusBaru) {
     setPesan(null);
@@ -143,8 +150,8 @@ export default function InventarisAdmin() {
           Cari
           <input
             type="search"
-            value={cari}
-            onChange={(e) => { setCari(e.target.value); setHalaman(1); }}
+            value={ketik}
+            onChange={(e) => setKetik(e.target.value)}
             placeholder="Nama atau kode barang…"
           />
         </label>

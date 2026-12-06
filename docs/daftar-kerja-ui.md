@@ -1,0 +1,33 @@
+# Daftar Kerja UI/Frontend
+
+Diurutkan menurut dampak ke demo/pengumpulan UAS, lalu risiko, lalu usaha. Status per 6 Desember 2026.
+
+## P0 — Wajib sebelum demo
+| # | Pekerjaan | Status |
+|---|---|---|
+| 1 | Uji alur nyata dengan backend (bukan mock): daftar, verifikasi email, sewa, bayar, serah-terima, denda | Belum (butuh `npm run migrate` + kunci email/Midtrans dari tim) |
+| 2 | Halaman Syarat & Ketentuan dan Kebijakan Privasi (tautan footer) | Selesai, isi merangkum SRS; perlu ditinjau tim |
+| 3 | Sapuan visual halaman Petugas dan admin di HP/desktop setelah restyle | Selesai untuk overflow 320px; tinjauan visual manual tetap disarankan |
+
+## P1 — Perilaku dan aksesibilitas (best practice)
+| # | Pekerjaan | Status |
+|---|---|---|
+| 4 | Fokus dipindah ke konten saat pindah rute (WCAG 2.4.3) | Selesai |
+| 5 | Notifikasi saat dialihkan karena salah peran | Selesai |
+| 6 | Scroll ke bagian `#hash` memakai ResizeObserver, bukan timer tetap | Selesai |
+| 7 | `100vh` → `100dvh` (bilah alamat browser HP) | Selesai |
+| 8 | Pencarian Inventaris di-debounce 350 ms | Selesai |
+| 9 | Peringatan keluar dari formulir yang belum disimpan (Alat, Paket, Profil) | Belum |
+| 10 | Skeleton loading menggantikan teks "Memuat…" | Belum |
+
+## P2 — Brand dan polish
+| # | Pekerjaan | Status |
+|---|---|---|
+| 11 | Logo baru, favicon SVG, apple-touch-icon 180 px | Selesai |
+| 12 | Ikon PNG 192/512 + manifest, gambar OG 1200×630 | Belum (butuh ekspor dari Figma) |
+| 13 | Gabungkan keluarga tombol (`.landing-button`, `.det-aksi`, `.auth-tombol`) ke tombol utama | Belum |
+| 14 | Skala jarak (spacing token) | Belum |
+| 15 | Uji landscape dan tablet | Belum |
+
+## Di luar UI
+Pencabutan token, penyimpanan unggahan file, integrasi API dosen, dan uji email/Midtrans asli.
