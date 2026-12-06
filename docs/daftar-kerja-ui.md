@@ -24,10 +24,10 @@ Diurutkan menurut dampak ke demo/pengumpulan UAS, lalu risiko, lalu usaha. Statu
 | # | Pekerjaan | Status |
 |---|---|---|
 | 11 | Logo baru, favicon SVG, apple-touch-icon 180 px | Selesai |
-| 12 | Ikon PNG 192/512 + manifest, gambar OG 1200×630 | Belum (butuh ekspor dari Figma) |
-| 13 | Gabungkan keluarga tombol (`.landing-button`, `.det-aksi`, `.auth-tombol`) ke tombol utama | Belum |
-| 14 | Skala jarak (spacing token) | Belum |
-| 15 | Uji landscape dan tablet | Belum |
+| 12 | Ikon PNG 192/512 + manifest, gambar OG 1200×630 | Selesai (manifest, ikon 192/512, og-image.png; og:image masih path relatif, ganti ke URL absolut saat domain produksi ada) |
+| 13 | Gabungkan keluarga tombol (`.landing-button`, `.det-aksi`, `.auth-tombol`) ke tombol utama | Selesai (`.tombol-besar`, `.tombol-lebar`; hover kini hijau tua) |
+| 14 | Skala jarak (spacing token) | Ditunda: perubahan luas, risiko regresi lebih besar daripada manfaat sebelum UAS |
+| 15 | Uji landscape dan tablet | Selesai (768px, 812×375 landscape, 1026px admin) |
 
 ## Di luar UI
 Pencabutan token, penyimpanan unggahan file, integrasi API dosen, dan uji email/Midtrans asli.

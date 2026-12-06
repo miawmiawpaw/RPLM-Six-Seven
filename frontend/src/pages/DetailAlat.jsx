@@ -295,11 +295,11 @@ export default function DetailAlat() {
             </dl>
             <p className="det-bantu">Harga final dihitung sistem saat checkout.</p>
 
-            <button type="button" className="tombol-utama det-aksi" onClick={tanganiTambah} disabled={!sedia}>
+            <button type="button" className="tombol-utama tombol-besar tombol-lebar" onClick={tanganiTambah} disabled={!sedia}>
               Masukkan ke Keranjang
             </button>
             {totalItem > 0 && (
-              <button type="button" className="det-aksi det-aksi-garis" onClick={() => navigate('/keranjang')}>
+              <button type="button" className="tombol-sekunder tombol-besar tombol-lebar" onClick={() => navigate('/keranjang')}>
                 Lihat Keranjang ({totalItem})
               </button>
             )}

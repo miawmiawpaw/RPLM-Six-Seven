@@ -253,7 +253,7 @@ export default function Keranjang() {
             </p>
           )}
 
-          <button type="button" className="tombol-utama det-aksi" onClick={lanjutCheckout} disabled={memeriksa}>
+          <button type="button" className="tombol-utama tombol-besar tombol-lebar" onClick={lanjutCheckout} disabled={memeriksa}>
             Lanjut ke checkout <IkonPanahKanan ukuran="sm" />
           </button>
 

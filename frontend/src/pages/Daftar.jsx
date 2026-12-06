@@ -79,7 +79,7 @@ export default function Daftar() {
           Akun dibuat. Kami mengirim tautan verifikasi ke <strong>{emailTujuan}</strong>. Buka tautan itu
           (berlaku 24 jam) untuk mengaktifkan akun.
         </p>
-        <Link to="/masuk" className="auth-tombol">
+        <Link to="/masuk" className="tombol-utama tombol-besar tombol-lebar auth-tombol">
           Ke halaman masuk
         </Link>
       </KerangkaAuth>
@@ -169,7 +169,7 @@ export default function Daftar() {
           </p>
         )}
 
-        <button type="submit" className="auth-tombol" disabled={mengirim}>
+        <button type="submit" className="tombol-utama tombol-besar tombol-lebar auth-tombol" disabled={mengirim}>
           {mengirim ? 'Memproses…' : 'Daftar'}
         </button>
       </form>

@@ -73,7 +73,7 @@ export default function Masuk() {
           </p>
         )}
 
-        <button type="submit" className="auth-tombol" disabled={mengirim}>
+        <button type="submit" className="tombol-utama tombol-besar tombol-lebar auth-tombol" disabled={mengirim}>
           {mengirim ? 'Memproses…' : 'Masuk'}
         </button>
       </form>

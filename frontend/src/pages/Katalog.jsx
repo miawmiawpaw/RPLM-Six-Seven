@@ -65,7 +65,7 @@ export default function Katalog() {
   function tombolKeranjang(entri, aktif) {
     const kunci = `${entri.tipe}:${entri.id}`;
     return (
-      <button type="button" className="landing-button kat-tombol" disabled={!aktif} onClick={() => tambahKeKeranjang(entri)}>
+      <button type="button" className="tombol-utama tombol-besar landing-button kat-tombol" disabled={!aktif} onClick={() => tambahKeKeranjang(entri)}>
         {baruDitambah === kunci ? <>Ditambahkan <IkonCentang ukuran="sm" /></> : '+ Keranjang'}
       </button>
     );
@@ -155,7 +155,7 @@ export default function Katalog() {
             onChange={(e) => setInputCari(e.target.value)}
             placeholder="Cari nama atau merek alat…"
           />
-          <button type="submit" className="landing-button">
+          <button type="submit" className="tombol-utama tombol-besar landing-button">
             Cari
           </button>
         </form>

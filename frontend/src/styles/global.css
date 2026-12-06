@@ -208,7 +208,7 @@ code {
 }
 
 .tombol-utama:hover:not(:disabled) {
-  background: var(--warna-utama-terang);
+  background: var(--hutan);
   text-decoration: none;
 }
 
@@ -222,6 +222,9 @@ code {
   border-color: var(--warna-utama);
   text-decoration: none;
 }
+
+.tombol-besar { min-height: 48px; padding: 0 24px; white-space: nowrap; }
+.tombol-lebar { width: 100%; }
 
 .tombol-kecil {
   padding: 6px 14px;
@@ -1021,10 +1024,6 @@ textarea {
 .landing h1 em { display: block; color: var(--warna-utama); font: italic 48px/56px 'Instrument Serif', serif; letter-spacing: -.01em; }
 .landing-lead { max-width: 460px; margin: 0 0 28px; color: var(--teks-lembut); font-size: 16px; line-height: 24px; }
 .landing-actions, .landing-trust { display: flex; align-items: center; gap: 12px; }
-.landing-button { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; border: 0; border-radius: 999px; padding: 0 24px; background: var(--warna-utama); color: #fff; font: 600 14px/20px Inter, sans-serif; text-decoration: none; cursor: pointer; }
-.landing-button:hover { background: var(--hutan); color: #fff; text-decoration: none; }
-.landing-button-light { border: 1px solid var(--warna-utama-terang); background: #fff; color: var(--warna-utama); }
-.landing-button-light:hover { background: var(--kabut); color: var(--warna-utama); }
 .landing-trust { margin-top: 20px; gap: 16px; color: var(--teks-lembut); font-size: 12px; line-height: 16px; }
 .landing-trust span::first-letter { color: var(--sukses); }
 .landing-art { position: relative; height: 470px; overflow: hidden; border-radius: 24px; background: linear-gradient(#f4f4ef, var(--kabut-gelap)); }
@@ -1096,8 +1095,8 @@ textarea {
 .auth-lupa a:hover, .auth-ganti a:hover { text-decoration: underline; }
 .auth-setuju { display: flex; align-items: center; gap: 10px; color: var(--teks-lembut); font-size: 13px; line-height: 16px; cursor: pointer; }
 .auth-setuju input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--warna-utama); }
-.auth-tombol { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; margin-top: 4px; padding: 0 24px; border: 0; border-radius: 999px; background: var(--warna-utama); color: #fff; font: 600 14px/20px Inter, sans-serif; cursor: pointer; }
-.auth-tombol:hover:not(:disabled) { background: var(--hutan); }
+.auth-tombol { min-height: 52px; margin-top: 4px; }
+
 .auth-tombol:disabled { opacity: .65; cursor: progress; }
 .auth-tombol:focus-visible, .auth-mata:focus-visible { outline: 2px solid var(--warna-utama); outline-offset: 2px; }
 .auth-ganti { margin: 20px 0 0; color: var(--teks-lembut); font-size: 12px; line-height: 16px; text-align: center; }
@@ -1317,10 +1316,6 @@ h1, h2, h3 { text-wrap: balance; }
 .det-rincian .det-total { border-bottom: 0; padding-top: 14px; }
 .det-rincian .det-total dt { color: var(--teks); font-weight: 600; }
 .det-rincian .det-total dd { color: var(--warna-utama); font: 600 24px/32px 'Plus Jakarta Sans', sans-serif; }
-.det-aksi { width: 100%; min-height: 48px; border-radius: 999px; font: 600 15px/20px Inter, sans-serif; cursor: pointer; }
-.det-aksi:disabled { background: #b9c0ae; border-color: transparent; cursor: not-allowed; }
-.det-aksi-garis { border: 1px solid var(--warna-utama-terang); background: #fff; color: var(--warna-utama); transition: background .15s; }
-.det-aksi-garis:hover { background: var(--warna-utama-pudar); }
 .det-aksi:focus-visible { outline: 2px solid var(--warna-utama); outline-offset: 2px; }
 @media (max-width: 960px) {
   .det-tata { display: flex; flex-direction: column; gap: 24px; }
@@ -1337,8 +1332,6 @@ h1, h2, h3 { text-wrap: balance; }
   .det-harga strong { font-size: 24px; line-height: 32px; }
   .det-pesan .pemilih-tanggal { grid-template-columns: 1fr; }
 }
-.det-aksi.tombol-utama { border: 0; background: var(--warna-utama); color: #fff; transition: background .15s; }
-.det-aksi.tombol-utama:hover:not(:disabled) { background: var(--hutan-2); }
 
 /* ─── Navbar: lebih rapi dan selaras palet Meadow ────────────────────────────── */
 .avatar { display: inline-grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #e6ebdc; color: var(--hutan-2); font: 600 14px/1 'Plus Jakarta Sans', sans-serif; }
