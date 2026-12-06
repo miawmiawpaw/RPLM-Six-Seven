@@ -1523,20 +1523,21 @@ svg.ph, [class^="ph-"] { flex: none; }
 .blok .adm-gulir { margin-bottom: 0; border: 0; border-radius: 0; }
 input[type='checkbox'], input[type='radio'] { accent-color: var(--warna-utama); }
 select { appearance: none; padding-right: 40px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23415325' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; background-size: 16px; }
-.blok .kartu { box-shadow: none; border-radius: var(--radius); background: var(--lembah); }
-
-/* Checklist petugas di HP: setiap baris menjadi kartu bertumpuk, bukan tabel yang harus digeser. */
+/* Tabel di HP: setiap baris menjadi kartu bertumpuk (label kolom diisi otomatis dari <th> oleh TataLetak), bukan tabel yang harus digeser. */
 @media (max-width: 560px) {
   h1 { font-size: 28px; line-height: 36px; }
-  .tabel-checklist, .tabel-checklist tbody, .tabel-checklist tr, .tabel-checklist td { display: block; }
-  .tabel-checklist thead { display: none; }
-  .tabel-checklist tr { padding: 16px; border-bottom: 1px solid var(--garis); }
-  .tabel-checklist td { padding: 0 0 12px; border: 0; }
-  .tabel-checklist td:last-child { padding-bottom: 0; }
-  .tabel-checklist td::before { content: attr(data-label); display: block; margin-bottom: 4px; color: var(--teks-lembut); font: 600 12px/16px Inter, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
-  .tabel-checklist td:last-child::before { content: none; }
+  .tabel, .tabel tbody, .tabel tr, .tabel td { display: block; }
+  .tabel thead { display: none; }
+  .tabel tr { padding: 16px; border-bottom: 1px solid var(--garis); }
+  .tabel td { padding: 0 0 12px; border: 0; }
+  .tabel td:last-child { padding-bottom: 0; }
+  .tabel td::before { content: attr(data-label); display: block; margin-bottom: 4px; color: var(--teks-lembut); font: 600 12px/16px Inter, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+  .tabel td:not([data-label])::before { content: none; }
   .tabel-checklist td:last-child .tombol-hapus { width: 100%; }
-  .tabel-checklist input, .tabel-checklist select { min-width: 0; }
+  .tabel input, .tabel select { min-width: 0; }
+  .sel-aksi { display: flex; flex-wrap: wrap; gap: 8px; white-space: normal; }
+  .sel-aksi > * + * { margin-left: 0; }
+  .sel-aksi::before { flex: 0 0 100%; margin-bottom: 0; }
 }
 
 /* ─── Header dan navigasi: satu-satunya sumber gaya header ─────────────────────── */
@@ -1579,4 +1580,5 @@ select { appearance: none; padding-right: 40px; background-image: url("data:imag
   .nav-overlay { position: fixed; inset: 0; z-index: 9; display: block; background: rgba(29, 38, 24, .35); }
 }
 @media (max-width: 560px) { .header { padding: 12px 16px; } }
+@media (max-width: 380px) { .header { padding: 10px 12px; gap: 8px; } .merek { gap: 8px; min-width: 0; } .merek img { width: 34px; height: 34px; } .merek strong { font-size: 15px; line-height: 20px; } .merek small { display: none; } .aksi-header { gap: 4px; } }
 .pesan-info { padding: 11px 14px; border: 1px solid #c3d9e9; border-radius: var(--radius); background: var(--info-pudar); color: var(--info); }

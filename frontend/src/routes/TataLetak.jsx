@@ -146,6 +146,21 @@ export default function TataLetak() {
     };
   }, [terbuka]);
 
+  // Tabel menjadi kartu di HP (CSS memakai data-label): isi labelnya dari <th> setiap kali DOM berubah.
+  useEffect(() => {
+    let jadwal = 0;
+    const beri = () => document.querySelectorAll('table.tabel').forEach((tb) => {
+      const kepala = [...tb.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+      tb.querySelectorAll('tbody tr').forEach((tr) => [...tr.children].forEach((td, i) => {
+        if (kepala[i] && td.dataset.label !== kepala[i]) td.dataset.label = kepala[i];
+      }));
+    });
+    const pengamat = new MutationObserver(() => { cancelAnimationFrame(jadwal); jadwal = requestAnimationFrame(beri); });
+    pengamat.observe(document.body, { childList: true, subtree: true });
+    beri();
+    return () => { pengamat.disconnect(); cancelAnimationFrame(jadwal); };
+  }, []);
+
   // Penanda aktif untuk tautan bagian (#cara-sewa, #bantuan) di beranda.
   useEffect(() => {
     setBagian('');
