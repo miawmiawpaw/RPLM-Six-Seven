@@ -1588,3 +1588,10 @@ select { appearance: none; padding-right: 40px; background-image: url("data:imag
 .hukum h2 { margin-top: 32px; }
 .hukum ul { padding-left: 20px; }
 .pesan-info { padding: 11px 14px; border: 1px solid #c3d9e9; border-radius: var(--radius); background: var(--info-pudar); color: var(--info); }
+
+/* ─── Kerangka pemuatan ─── */
+.rangka { display: grid; gap: 12px; padding: 8px 0; }
+.rangka i { display: block; height: 56px; border-radius: var(--radius); background: linear-gradient(90deg, var(--kabut) 25%, var(--lembah) 50%, var(--kabut) 75%); background-size: 200% 100%; animation: rangka 1.4s ease-in-out infinite; }
+.rangka i:first-of-type { width: 40%; height: 28px; }
+@keyframes rangka { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .rangka i { animation: none; } }

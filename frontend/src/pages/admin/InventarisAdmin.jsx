@@ -3,6 +3,7 @@ import { api } from '../../api/client';
 import { rupiah } from '../../utils/format';
 import FormulirAlat from './FormulirAlat';
 import PaketAdmin from './PaketAdmin';
+import Rangka from '../../components/Rangka';
 import RiwayatAlat from './RiwayatAlat';
 
 /**
@@ -178,7 +179,7 @@ export default function InventarisAdmin() {
         </p>
       )}
 
-      {memuat && <p role="status">Memuat inventaris…</p>}
+      {memuat && <Rangka teks="Memuat inventaris…" />}
       {galat && <p className="pesan-galat" role="alert">{galat}</p>}
 
       {!memuat && !galat && items.length === 0 && (

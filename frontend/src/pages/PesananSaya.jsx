@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
+import Rangka from '../components/Rangka';
 import { rupiah, tanggal, labelStatus, kelasStatus, durasiHari } from '../utils/format';
 
 /**
@@ -82,7 +83,7 @@ export default function PesananSaya() {
         </label>
       </div>
 
-      {memuat && <p role="status">Memuat pesanan…</p>}
+      {memuat && <Rangka teks="Memuat pesanan…" />}
       {galat && <p className="pesan-galat" role="alert">{galat}</p>}
 
       {!memuat && !galat && pesanan.length === 0 && (

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useCegahKeluar } from '../utils/cegahKeluar';
 import { Link } from 'react-router-dom';
 import { useAuth, LABEL_PERAN, PERAN } from '../context/AuthContext';
 import { api } from '../api/client';
+import Rangka from '../components/Rangka';
 import { IkonCentang, IkonPanahKanan } from '../components/Ikon';
 
 const KOLOM = ['nama', 'nomor_telepon', 'nomor_identitas', 'alamat'];
@@ -25,6 +27,7 @@ export default function Profil() {
   const [galat, setGalat] = useState(null);
   const [berhasil, setBerhasil] = useState(false);
   const [menyimpan, setMenyimpan] = useState(false);
+  useCegahKeluar(JSON.stringify(formulir) !== JSON.stringify(tersimpan));
 
   // Ambil profil terbaru dari server, bukan hanya dari localStorage — data di
   // penyimpanan lokal bisa tertinggal bila profil diubah dari perangkat lain.
@@ -84,7 +87,7 @@ export default function Profil() {
     }
   }
 
-  if (memuat) return <section className="halaman"><p role="status">Memuat profil…</p></section>;
+  if (memuat) return <section className="halaman"><Rangka teks="Memuat profil…" /></section>;
 
   if (!profil) {
     return (

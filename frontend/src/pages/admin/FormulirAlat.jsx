@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useCegahKeluar } from '../../utils/cegahKeluar';
 import { api } from '../../api/client';
 import { bisaDimuat } from '../../utils/gambar';
 
@@ -17,6 +18,8 @@ export default function FormulirAlat({ alat, kategori, onSelesai, onBatal }) {
     stok_fisik: alat?.stok_fisik ?? '',
     stok_minimum: alat?.stok_minimum ?? 1,
   }));
+  const awal = useRef(JSON.stringify(isi));
+  useCegahKeluar(JSON.stringify(isi) !== awal.current);
   const [galat, setGalat] = useState(null);
   const [menyimpan, setMenyimpan] = useState(false);
 

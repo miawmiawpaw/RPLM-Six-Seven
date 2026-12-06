@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCegahKeluar } from '../../utils/cegahKeluar';
 import { api } from '../../api/client';
 import { rupiah } from '../../utils/format';
 import { bisaDimuat } from '../../utils/gambar';
+import Rangka from '../../components/Rangka';
 import { IkonSampah, IkonTambah } from '../../components/Ikon';
 
 // API membatasi 100 baris per permintaan; pilihan komponen harus memuat semua alat aktif.
@@ -85,7 +87,7 @@ export default function PaketAdmin() {
       )}
 
       {pesan && <p className={pesan.jenis === 'galat' ? 'pesan-galat' : 'pesan-sukses'} role="alert">{pesan.teks}</p>}
-      {memuat && <p role="status">Memuat paket…</p>}
+      {memuat && <Rangka teks="Memuat paket…" />}
       {galat && <p className="pesan-galat" role="alert">{galat}</p>}
       {!memuat && !galat && paket.length === 0 && <p className="pesan-kosong">Belum ada paket sewa.</p>}
 
@@ -120,6 +122,9 @@ function FormulirPaket({ paket, alat, onSelesai, onBatal }) {
   );
   const [galat, setGalat] = useState(null);
   const [menyimpan, setMenyimpan] = useState(false);
+  const sidik = JSON.stringify([nama, deskripsi, harga, foto, komponen]);
+  const awal = useRef(sidik);
+  useCegahKeluar(sidik !== awal.current);
 
   const ubahBaris = (i, perubahan) => setKomponen((s) => s.map((k, n) => (n === i ? { ...k, ...perubahan } : k)));
   const terpakai = new Set(komponen.map((k) => k.item_id));

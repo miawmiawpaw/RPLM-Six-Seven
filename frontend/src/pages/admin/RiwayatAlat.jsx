@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
+import Rangka from '../../components/Rangka';
 import { kelasStatus, labelStatus, tanggal } from '../../utils/format';
 
 /** Riwayat penyewaan satu alat — REQ-4.3.4. */
@@ -22,7 +23,7 @@ export default function RiwayatAlat({ alat, onTutup }) {
       </div>
 
       {galat && <p className="pesan-galat" role="alert">{galat}</p>}
-      {!galat && !daftar && <p role="status">Memuat riwayat…</p>}
+      {!galat && !daftar && <Rangka teks="Memuat riwayat…" />}
       {daftar?.length === 0 && <p className="pesan-kosong">Alat ini belum pernah dipesan.</p>}
 
       {daftar?.length > 0 && (

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api/client';
+import Rangka from '../../components/Rangka';
 import { rupiah, tanggalJam, labelStatus, kelasStatus } from '../../utils/format';
 
 /**
@@ -32,7 +33,7 @@ export default function DasborAdmin() {
     muat();
   }, []);
 
-  if (memuat) return <section className="halaman"><p role="status">Memuat dasbor…</p></section>;
+  if (memuat) return <section className="halaman"><Rangka teks="Memuat dasbor…" /></section>;
 
   if (galat) {
     return (

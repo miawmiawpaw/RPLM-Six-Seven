@@ -6,6 +6,7 @@ import PemilihTanggal from '../components/PemilihTanggal';
 import { fotoPaket } from '../utils/fotoProduk';
 import { useAuth, PERAN } from '../context/AuthContext';
 import { useKeranjang } from '../context/CartContext';
+import Rangka from '../components/Rangka';
 import { IkonCentang } from '../components/Ikon';
 
 /** Nomor halaman ringkas: 1 … sekarang-1 sekarang sekarang+1 … terakhir. */
@@ -219,7 +220,7 @@ export default function Katalog() {
         </aside>
 
         <div className="kat-hasil">
-          {memuat && <p role="status">Memuat katalog…</p>}
+          {memuat && <Rangka teks="Memuat katalog…" />}
           {galat && <p className="pesan-galat" role="alert">{galat}</p>}
 
           {!memuat && !galat && (

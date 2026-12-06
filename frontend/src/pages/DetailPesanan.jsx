@@ -11,6 +11,7 @@ import {
   durasiHari,
   hitungMundur,
 } from '../utils/format';
+import Rangka from '../components/Rangka';
 import LiniMasaStatus from '../components/LiniMasaStatus';
 
 /** Daftar pesanan yang boleh dibuka tiap peran (tautan "kembali"). */
@@ -137,7 +138,7 @@ export default function DetailPesanan() {
     }
   }
 
-  if (memuat) return <section className="halaman"><p role="status">Memuat pesanan…</p></section>;
+  if (memuat) return <section className="halaman"><Rangka teks="Memuat pesanan…" /></section>;
 
   if (galat) {
     return (

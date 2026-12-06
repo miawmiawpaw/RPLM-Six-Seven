@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api/client';
+import Rangka from '../../components/Rangka';
 import { tanggal, labelStatus, kelasStatus, durasiHari } from '../../utils/format';
 
 /**
@@ -47,7 +48,7 @@ export default function TugasPetugas() {
     ];
   }
 
-  if (memuat) return <section className="halaman"><p role="status">Memuat tugas…</p></section>;
+  if (memuat) return <section className="halaman"><Rangka teks="Memuat tugas…" /></section>;
 
   if (galat) {
     return (

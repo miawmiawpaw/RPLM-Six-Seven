@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useKeranjang } from '../context/CartContext';
 import { rupiah, hariIniIso, durasiHari } from '../utils/format';
 import { IkonKurang, IkonTambah } from '../components/Ikon';
+import Rangka from '../components/Rangka';
 import PemilihTanggal from '../components/PemilihTanggal';
 /**
  * Detail alat — REQ-4.2.4, REQ-4.2.5.
@@ -85,7 +86,7 @@ export default function DetailAlat() {
     setPesan({ jenis: 'sukses', teks: 'Ditambahkan ke keranjang.' });
   }
 
-  if (memuat) return <section className="halaman"><p role="status">Memuat…</p></section>;
+  if (memuat) return <section className="halaman"><Rangka teks="Memuat…" /></section>;
   if (galat) {
     return (
       <section className="halaman">

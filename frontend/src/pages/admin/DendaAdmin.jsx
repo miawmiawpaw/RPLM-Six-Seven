@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api/client';
+import Rangka from '../../components/Rangka';
 import { rupiah, tanggal, labelStatus, kelasStatus } from '../../utils/format';
 
 /**
@@ -136,7 +137,7 @@ function BagianPelunasan() {
         </p>
       )}
 
-      {memuat && <p role="status">Memuat data denda…</p>}
+      {memuat && <Rangka teks="Memuat data denda…" />}
       {galat && <p className="pesan-galat" role="alert">{galat}</p>}
 
       {!memuat && !galat && daftar.length === 0 && (
@@ -320,7 +321,7 @@ function BagianTarif() {
         </p>
       )}
 
-      {memuat && <p role="status">Memuat tarif…</p>}
+      {memuat && <Rangka teks="Memuat tarif…" />}
       {galat && <p className="pesan-galat" role="alert">{galat}</p>}
 
       {tarif.length > 0 && (

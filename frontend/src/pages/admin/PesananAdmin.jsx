@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../../api/client';
+import Rangka from '../../components/Rangka';
 import { rupiah, tanggal, tanggalJam, labelStatus, kelasStatus, durasiHari } from '../../utils/format';
 
 /** Status pesanan sesuai SRS §2.8 — dipakai untuk penyaringan. */
@@ -142,7 +143,7 @@ export default function PesananAdmin() {
         </p>
       )}
 
-      {memuat && <p role="status">Memuat pesanan…</p>}
+      {memuat && <Rangka teks="Memuat pesanan…" />}
       {galat && <p className="pesan-galat" role="alert">{galat}</p>}
 
       {!memuat && !galat && pesanan.length === 0 && (

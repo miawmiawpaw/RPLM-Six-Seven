@@ -17,8 +17,8 @@ Diurutkan menurut dampak ke demo/pengumpulan UAS, lalu risiko, lalu usaha. Statu
 | 6 | Scroll ke bagian `#hash` memakai ResizeObserver, bukan timer tetap | Selesai |
 | 7 | `100vh` → `100dvh` (bilah alamat browser HP) | Selesai |
 | 8 | Pencarian Inventaris di-debounce 350 ms | Selesai |
-| 9 | Peringatan keluar dari formulir yang belum disimpan (Alat, Paket, Profil) | Belum |
-| 10 | Skeleton loading menggantikan teks "Memuat…" | Belum |
+| 9 | Peringatan keluar dari formulir yang belum disimpan (Alat, Paket, Profil) | Selesai (tab, tautan dalam aplikasi; tombol Kembali browser belum dicegat) |
+| 10 | Skeleton loading menggantikan teks "Memuat…" | Selesai (komponen `Rangka`) |
 
 ## P2 — Brand dan polish
 | # | Pekerjaan | Status |

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api/client';
+import Rangka from '../../components/Rangka';
 import { rupiah, tanggal, durasiHari } from '../../utils/format';
 
 /**
@@ -133,7 +134,7 @@ export default function FormulirChecklist() {
     }
   }
 
-  if (memuat) return <section className="halaman"><p role="status">Memuat pesanan…</p></section>;
+  if (memuat) return <section className="halaman"><Rangka teks="Memuat pesanan…" /></section>;
 
   if (galat && !pesanan) {
     return (
