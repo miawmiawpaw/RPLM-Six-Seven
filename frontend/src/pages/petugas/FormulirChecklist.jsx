@@ -190,7 +190,7 @@ export default function FormulirChecklist() {
           <tbody>
             {baris.map((b, i) => (
               <tr key={i}>
-                <td>
+                <td data-label="Nama alat">
                   <input
                     type="text"
                     value={b.nama}
@@ -200,7 +200,7 @@ export default function FormulirChecklist() {
                     required
                   />
                 </td>
-                <td>
+                <td data-label="Jumlah">
                   <input
                     type="number"
                     min="1"
@@ -210,7 +210,7 @@ export default function FormulirChecklist() {
                     required
                   />
                 </td>
-                <td>
+                <td data-label="Kondisi">
                   <select
                     value={b.kondisi}
                     onChange={(e) => ubahBaris(i, { kondisi: e.target.value })}
@@ -224,7 +224,7 @@ export default function FormulirChecklist() {
                     ))}
                   </select>
                 </td>
-                <td>
+                <td data-label="Kelengkapan">
                   <input
                     type="text"
                     value={b.kelengkapan}
@@ -233,7 +233,7 @@ export default function FormulirChecklist() {
                     aria-label={`Kelengkapan baris ${i + 1}`}
                   />
                 </td>
-                <td>
+                <td data-label="Catatan">
                   <input
                     type="text"
                     value={b.catatan}
