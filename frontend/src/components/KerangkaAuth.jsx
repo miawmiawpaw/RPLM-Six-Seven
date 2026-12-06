@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import logo from '../../assets/Rental Camping/Footer Logo.svg';
+import logo from '../../assets/Rental Camping/Logo Mark.svg';
 import { IkonMata, IkonMataCoret, IkonPanahKiri } from './Ikon';
 
 /**
@@ -12,11 +12,8 @@ export default function KerangkaAuth({ judul, aksen, deskripsi, children }) {
     <div className="auth">
       <aside className="auth-panel">
         <Link to="/" className="auth-merek">
-          <img src={logo} alt="" width="40" height="40" />
-          <span translate="no">
-            <strong>RENTAL CAMPING</strong>
-            <small>OUTDOOR EQUIPMENT RENTAL</small>
-          </span>
+          <img src={logo} alt="" width="41" height="32" />
+          <strong translate="no">Rental Camping</strong>
         </Link>
         <div className="auth-panel-teks">
           <p className="auth-eyebrow">A LITTLE CLOSER TO THE OUTDOORS</p>

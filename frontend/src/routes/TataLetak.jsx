@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, PERAN, LABEL_PERAN, BERANDA_PERAN } from '../context/AuthContext';
 import { useKeranjang } from '../context/CartContext';
-import logo from '../../assets/Rental Camping/Footer Logo.svg';
+import logo from '../../assets/Rental Camping/Logo Mark.svg';
+import logoTerbalik from '../../assets/Rental Camping/Logo Mark Reverse.svg';
 import { IkonKeranjang, IkonMenu, IkonPanahBawah, IkonTutup } from '../components/Ikon';
 import footerArtwork from '../../assets/Meadow Hills Footer Artwork.svg';
 /**
@@ -196,7 +197,7 @@ export default function TataLetak() {
     <div className="tata-letak">
       <a href="#konten" className="lompat">Lewati ke konten</a>
       <header className="header">
-        <Link to={merekKe} className="merek"><img src={logo} alt="" width="40" height="40" /><span translate="no"><strong>RENTAL CAMPING</strong><small>OUTDOOR RENTAL</small></span></Link>
+        <Link to={merekKe} className="merek"><img src={logo} alt="" width="41" height="32" /><strong translate="no">Rental Camping</strong></Link>
         <nav id="navigasi-utama" className={['navigasi', terbuka && 'terbuka', menu.length < 2 && 'navigasi-tunggal'].filter(Boolean).join(' ')} aria-label="Navigasi utama" onClick={(e) => e.target.closest('a') && setTerbuka(false)}>
           {menu.map((m) => (
             <Link key={m.ke} to={m.ke} className="tautan" aria-current={menuAktif(m.ke, lokasi, bagian) ? (m.ke.includes('#') ? 'location' : 'page') : undefined}>{m.label}</Link>
@@ -220,7 +221,7 @@ export default function TataLetak() {
       </header>
       {terbuka && <div className="nav-overlay" onClick={() => setTerbuka(false)} aria-hidden="true" />}
       <main id="konten" tabIndex={-1} className="konten"><Outlet /></main>
-      {operasional ? <footer className="footer"><p>© 2026 Rental Camping Indonesia</p></footer> : <footer className="meadow-footer" aria-label="Tentang Rental Camping"><img className="meadow-footer-art" src={footerArtwork} alt="" /><div className="meadow-footer-content"><div className="meadow-footer-cta"><h2>Saatnya melangkah lebih jauh.</h2><p className="meadow-footer-accent">Cerita baik menunggu di luar sana.</p><p>Siapkan perlengkapanmu. Sisanya, biarkan alam yang bercerita.</p><Link to="/katalog" className="tombol-utama">Mulai Sewa</Link></div><div className="meadow-footer-divider" /><div className="meadow-footer-main"><div className="meadow-footer-brand"><div><img src={logo} alt="" /><strong>RENTAL CAMPING</strong></div><p>Penyedia perlengkapan outdoor untuk perjalanan yang lebih nyaman dan berkesan.</p></div><FooterLinks title="JELAJAHI" links={[["Katalog Alat", "/katalog"], ["Paket Sewa", "/#paket"], ["Cara Sewa", "/#cara-sewa"]]} /><FooterLinks title="INFORMASI" links={[["Syarat & Ketentuan", "#"], ["Kebijakan Privasi", "#"], ["Bantuan & FAQ", "/#bantuan"]]} /><FooterLinks title="HUBUNGI KAMI" links={[["Bantuan & FAQ", "/#bantuan"], ["+62 812-3456-7890", "tel:+6281234567890"], ["Yogyakarta, Indonesia", "#"]]} /></div><div className="meadow-footer-divider" /><p className="meadow-footer-copyright">© 2026 Rental Camping Indonesia. Hak Cipta Dilindungi.</p></div></footer>}
+      {operasional ? <footer className="footer"><p>© 2026 Rental Camping Indonesia</p></footer> : <footer className="meadow-footer" aria-label="Tentang Rental Camping"><img className="meadow-footer-art" src={footerArtwork} alt="" /><div className="meadow-footer-content"><div className="meadow-footer-cta"><h2>Saatnya melangkah lebih jauh.</h2><p className="meadow-footer-accent">Cerita baik menunggu di luar sana.</p><p>Siapkan perlengkapanmu. Sisanya, biarkan alam yang bercerita.</p><Link to="/katalog" className="tombol-utama">Mulai Sewa</Link></div><div className="meadow-footer-divider" /><div className="meadow-footer-main"><div className="meadow-footer-brand"><div><img src={logoTerbalik} alt="" /><strong>Rental Camping</strong></div><p>Penyedia perlengkapan outdoor untuk perjalanan yang lebih nyaman dan berkesan.</p></div><FooterLinks title="JELAJAHI" links={[["Katalog Alat", "/katalog"], ["Paket Sewa", "/#paket"], ["Cara Sewa", "/#cara-sewa"]]} /><FooterLinks title="INFORMASI" links={[["Syarat & Ketentuan", "#"], ["Kebijakan Privasi", "#"], ["Bantuan & FAQ", "/#bantuan"]]} /><FooterLinks title="HUBUNGI KAMI" links={[["Bantuan & FAQ", "/#bantuan"], ["+62 812-3456-7890", "tel:+6281234567890"], ["Yogyakarta, Indonesia", "#"]]} /></div><div className="meadow-footer-divider" /><p className="meadow-footer-copyright">© 2026 Rental Camping Indonesia. Hak Cipta Dilindungi.</p></div></footer>}
     </div>
   );
 }
