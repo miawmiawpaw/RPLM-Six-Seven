@@ -39,6 +39,8 @@ export default function Masuk() {
       <h1>Selamat datang kembali</h1>
       <p className="auth-sub">Masuk untuk melanjutkan petualanganmu.</p>
 
+      {lokasi.state?.pesan && <p className="pesan-info" role="status">{lokasi.state.pesan}</p>}
+
       <form onSubmit={kirim} className="auth-form">
         <Bidang label="Email">
           <input

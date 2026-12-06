@@ -31,7 +31,7 @@ export function RuteTerlindungi({ peranDiizinkan, children }) {
 
   if (!masukAkun) {
     // Simpan tujuan awal agar pengguna kembali ke sana setelah masuk.
-    return <Navigate to="/masuk" state={{ dari: lokasi.pathname }} replace />;
+    return <Navigate to="/masuk" state={{ dari: lokasi.pathname + lokasi.search + lokasi.hash, pesan: 'Masuk dulu untuk melanjutkan.' }} replace />;
   }
 
   if (peranDiizinkan && !peranDiizinkan.includes(peran)) {

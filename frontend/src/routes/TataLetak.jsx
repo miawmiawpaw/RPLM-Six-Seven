@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth, PERAN, LABEL_PERAN } from '../context/AuthContext';
+import { useAuth, PERAN, LABEL_PERAN, BERANDA_PERAN } from '../context/AuthContext';
 import { useKeranjang } from '../context/CartContext';
 import logo from '../../assets/Rental Camping/Footer Logo.svg';
 import { IkonKeranjang, IkonMenu, IkonPanahBawah, IkonTutup } from '../components/Ikon';
@@ -33,9 +33,9 @@ const MENU = {
   ],
 };
 
-/** Katalog Alat dan Paket Sewa sama-sama di /katalog; yang membedakan hanya ?tab=paket. Anchor (#) tidak pernah aktif. */
-function menuAktif(ke, { pathname, search }) {
-  if (ke.includes('#')) return false;
+/** Katalog Alat dan Paket Sewa sama-sama di /katalog; yang membedakan hanya ?tab=paket. Tautan bagian (#) aktif saat bagiannya sedang di tengah layar beranda. */
+function menuAktif(ke, { pathname, search }, bagian) {
+  if (ke.includes('#')) return pathname === '/' && bagian === ke.split('#')[1];
   const [jalur, kueri = ''] = ke.split('?');
   const paket = new URLSearchParams(search).get('tab') === 'paket';
   if (jalur === '/katalog') {
@@ -101,9 +101,13 @@ export default function TataLetak() {
   const navigate = useNavigate();
   const lokasi = useLocation();
   const [terbuka, setTerbuka] = useState(false);
+  const [bagian, setBagian] = useState('');
+  const tombolMenu = useRef(null);
 
   const menu = masukAkun ? MENU[peran] || [] : PUBLIK;
   // Admin dan petugas sedang bekerja: footer pemasaran diganti baris hak cipta ringkas.
+  // Admin dan petugas membuka logo ke halaman kerjanya, bukan ke beranda pemasaran.
+  const merekKe = masukAkun && (peran === PERAN.ADMIN || peran === PERAN.PETUGAS) ? BERANDA_PERAN[peran] : '/';
   const operasional = masukAkun && (peran === PERAN.ADMIN || peran === PERAN.PETUGAS);
 
   // Pindah halaman: tutup menu mobile, lalu gulir ke bagian (#hash) atau ke atas.
@@ -124,10 +128,37 @@ export default function TataLetak() {
 
   useEffect(() => {
     if (!terbuka) return undefined;
-    const tutupDenganEsc = (e) => e.key === 'Escape' && setTerbuka(false);
+    const tutupDenganEsc = (e) => {
+      if (e.key !== 'Escape') return;
+      setTerbuka(false);
+      tombolMenu.current?.focus();
+    };
+    const lebar = window.matchMedia('(min-width: 1025px)');
+    const tutupBilaLebar = () => lebar.matches && setTerbuka(false);
     document.addEventListener('keydown', tutupDenganEsc);
-    return () => document.removeEventListener('keydown', tutupDenganEsc);
+    lebar.addEventListener('change', tutupBilaLebar);
+    // Halaman di belakang menu tidak ikut tergulir.
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', tutupDenganEsc);
+      lebar.removeEventListener('change', tutupBilaLebar);
+      document.body.style.overflow = '';
+    };
   }, [terbuka]);
+
+  // Penanda aktif untuk tautan bagian (#cara-sewa, #bantuan) di beranda.
+  useEffect(() => {
+    setBagian('');
+    if (lokasi.pathname !== '/') return undefined;
+    const elemen = ['cara-sewa', 'bantuan'].map((id) => document.getElementById(id)).filter(Boolean);
+    if (!elemen.length) return undefined;
+    const pengamat = new IntersectionObserver(
+      (daftar) => daftar.forEach((e) => (e.isIntersecting ? setBagian(e.target.id) : setBagian((s) => (s === e.target.id ? '' : s)))),
+      { rootMargin: '-35% 0px -55% 0px' },
+    );
+    elemen.forEach((el) => pengamat.observe(el));
+    return () => pengamat.disconnect();
+  }, [lokasi.pathname]);
 
   async function tanganiKeluar() {
     await keluar();
@@ -149,11 +180,11 @@ export default function TataLetak() {
   return (
     <div className="tata-letak">
       <a href="#konten" className="lompat">Lewati ke konten</a>
-      <header className="header meadow-header">
-        <Link to="/" className="merek"><img src={logo} alt="" width="40" height="40" /><span translate="no"><strong>RENTAL CAMPING</strong><small>OUTDOOR RENTAL</small></span></Link>
-        <nav id="navigasi-utama" className={terbuka ? 'navigasi terbuka' : 'navigasi'} aria-label="Navigasi utama">
+      <header className="header">
+        <Link to={merekKe} className="merek"><img src={logo} alt="" width="40" height="40" /><span translate="no"><strong>RENTAL CAMPING</strong><small>OUTDOOR RENTAL</small></span></Link>
+        <nav id="navigasi-utama" className={['navigasi', terbuka && 'terbuka', menu.length < 2 && 'navigasi-tunggal'].filter(Boolean).join(' ')} aria-label="Navigasi utama" onClick={(e) => e.target.closest('a') && setTerbuka(false)}>
           {menu.map((m) => (
-            <Link key={m.ke} to={m.ke} className="tautan" aria-current={menuAktif(m.ke, lokasi) ? 'page' : undefined}>{m.label}</Link>
+            <Link key={m.ke} to={m.ke} className="tautan" aria-current={menuAktif(m.ke, lokasi, bagian) ? (m.ke.includes('#') ? 'location' : 'page') : undefined}>{m.label}</Link>
           ))}
           <div className="nav-akun">{akun}</div>
         </nav>
@@ -167,11 +198,12 @@ export default function TataLetak() {
           <div className="aksi-akun">
             {masukAkun ? <MenuAkun pengguna={pengguna} peran={peran} onKeluar={tanganiKeluar} /> : <Link to="/masuk" className="tombol-kecil">Masuk</Link>}
           </div>
-          <button type="button" className="tombol-menu" aria-expanded={terbuka} aria-controls="navigasi-utama" aria-label={terbuka ? 'Tutup menu' : 'Buka menu'} onClick={() => setTerbuka((v) => !v)}>
+          <button ref={tombolMenu} type="button" className="tombol-menu" aria-expanded={terbuka} aria-controls="navigasi-utama" aria-label={terbuka ? 'Tutup menu' : 'Buka menu'} onClick={() => setTerbuka((v) => !v)}>
             {terbuka ? <IkonTutup /> : <IkonMenu />}
           </button>
         </div>
       </header>
+      {terbuka && <div className="nav-overlay" onClick={() => setTerbuka(false)} aria-hidden="true" />}
       <main id="konten" tabIndex={-1} className="konten"><Outlet /></main>
       {operasional ? <footer className="footer"><p>© 2026 Rental Camping Indonesia</p></footer> : <footer className="meadow-footer" aria-label="Tentang Rental Camping"><img className="meadow-footer-art" src={footerArtwork} alt="" /><div className="meadow-footer-content"><div className="meadow-footer-cta"><h2>Saatnya melangkah lebih jauh.</h2><p className="meadow-footer-accent">Cerita baik menunggu di luar sana.</p><p>Siapkan perlengkapanmu. Sisanya, biarkan alam yang bercerita.</p><Link to="/katalog" className="tombol-utama">Mulai Sewa</Link></div><div className="meadow-footer-divider" /><div className="meadow-footer-main"><div className="meadow-footer-brand"><div><img src={logo} alt="" /><strong>RENTAL CAMPING</strong></div><p>Penyedia perlengkapan outdoor untuk perjalanan yang lebih nyaman dan berkesan.</p></div><FooterLinks title="JELAJAHI" links={[["Katalog Alat", "/katalog"], ["Paket Sewa", "/#paket"], ["Cara Sewa", "/#cara-sewa"]]} /><FooterLinks title="INFORMASI" links={[["Syarat & Ketentuan", "#"], ["Kebijakan Privasi", "#"], ["Bantuan & FAQ", "/#bantuan"]]} /><FooterLinks title="HUBUNGI KAMI" links={[["Bantuan & FAQ", "/#bantuan"], ["+62 812-3456-7890", "tel:+6281234567890"], ["Yogyakarta, Indonesia", "#"]]} /></div><div className="meadow-footer-divider" /><p className="meadow-footer-copyright">© 2026 Rental Camping Indonesia. Hak Cipta Dilindungi.</p></div></footer>}
     </div>
