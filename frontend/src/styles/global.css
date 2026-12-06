@@ -13,6 +13,9 @@
  */
 
 :root {
+  --durasi-cepat: 150ms;
+  --durasi: 250ms;
+  --ease-keluar: cubic-bezier(.2, .7, .2, 1);
   --warna-utama: #415325;
   --warna-utama-terang: #556a33;
   --warna-utama-pudar: #eef1e8;
@@ -1588,3 +1591,33 @@ select { appearance: none; padding-right: 40px; background-image: url("data:imag
 .rangka i:first-of-type { width: 40%; height: 28px; }
 @keyframes rangka { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .rangka i { animation: none; } }
+
+/* ─── Gerak: hanya transform/opacity, token durasi, dimatikan bila reduced-motion ─── */
+@keyframes masuk-naik { from { opacity: 0; transform: translateY(8px); } }
+@keyframes masuk-pudar { from { opacity: 0; } }
+@keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.2); } }
+.transisi-halaman { animation: masuk-naik var(--durasi) var(--ease-keluar); }
+.pesan-galat, .pesan-sukses, .pesan-info { animation: masuk-naik var(--durasi) var(--ease-keluar); }
+.lencana { animation: pop var(--durasi) var(--ease-keluar); }
+.tombol-utama:active, .tombol-sekunder:active, .tombol-kecil:active { transform: scale(.97); }
+.tombol-utama, .tombol-sekunder, .tombol-kecil { transition: background var(--durasi-cepat), border-color var(--durasi-cepat), transform var(--durasi-cepat) var(--ease-keluar); }
+.ikon-burger { position: relative; display: block; width: 20px; height: 14px; }
+.ikon-burger i { position: absolute; left: 0; width: 20px; height: 2px; border-radius: 2px; background: currentColor; transition: transform var(--durasi) var(--ease-keluar), opacity var(--durasi-cepat); }
+.ikon-burger i:nth-child(1) { top: 0; }
+.ikon-burger i:nth-child(2) { top: 6px; }
+.ikon-burger i:nth-child(3) { top: 12px; }
+[aria-expanded="true"] > .ikon-burger i:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+[aria-expanded="true"] > .ikon-burger i:nth-child(2) { opacity: 0; }
+[aria-expanded="true"] > .ikon-burger i:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+@media (max-width: 1024px) {
+  .navigasi.terbuka { animation: masuk-naik var(--durasi) var(--ease-keluar); }
+  .nav-overlay { animation: masuk-pudar var(--durasi) ease-out; }
+}
+@supports (animation-timeline: view()) {
+  .landing-card, .landing-category, .landing-product, .landing-step, .landing-location-card {
+    animation: masuk-naik linear both; animation-timeline: view(); animation-range: entry 0% entry 40%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-timeline: auto !important; transition-duration: .01ms !important; }
+}

@@ -4,7 +4,7 @@ import { useAuth, PERAN, LABEL_PERAN, BERANDA_PERAN } from '../context/AuthConte
 import { useKeranjang } from '../context/CartContext';
 import logo from '../../assets/Rental Camping/Logo Mark.svg';
 import logoTerbalik from '../../assets/Rental Camping/Logo Mark Reverse.svg';
-import { IkonKeranjang, IkonMenu, IkonPanahBawah, IkonTutup } from '../components/Ikon';
+import { IkonKeranjang, IkonPanahBawah } from '../components/Ikon';
 import footerArtwork from '../../assets/Meadow Hills Footer Artwork.svg';
 /**
  * Kerangka halaman: header, navigasi per peran, dan wadah konten.
@@ -223,21 +223,21 @@ export default function TataLetak() {
           <span className="sr-only" role="status" aria-live="polite">{totalItem > 0 ? `Keranjang berisi ${totalItem} item.` : ''}</span>
           {(!masukAkun || peran === PERAN.PELANGGAN) && (
             <Link to="/keranjang" className="tautan-keranjang" aria-label={totalItem > 0 ? `Keranjang, ${totalItem} item` : 'Keranjang'}>
-              <IkonKeranjang />{totalItem > 0 && <span className="lencana">{totalItem}</span>}
+              <IkonKeranjang />{totalItem > 0 && <span key={totalItem} className="lencana">{totalItem}</span>}
             </Link>
           )}
           <div className="aksi-akun">
             {masukAkun ? <MenuAkun pengguna={pengguna} peran={peran} onKeluar={tanganiKeluar} /> : <Link to="/masuk" className="tombol-kecil">Masuk</Link>}
           </div>
           <button ref={tombolMenu} type="button" className="tombol-menu" aria-expanded={terbuka} aria-controls="navigasi-utama" aria-label={terbuka ? 'Tutup menu' : 'Buka menu'} onClick={() => setTerbuka((v) => !v)}>
-            {terbuka ? <IkonTutup /> : <IkonMenu />}
+            <span className="ikon-burger" aria-hidden="true"><i /><i /><i /></span>
           </button>
         </div>
       </header>
       {terbuka && <div className="nav-overlay" onClick={() => setTerbuka(false)} aria-hidden="true" />}
       <main id="konten" ref={kontenRef} tabIndex={-1} className="konten">
         {lokasi.state?.pesan && lokasi.pathname !== '/masuk' && <div className="halaman halaman-pesan"><p className="pesan-info" role="status">{lokasi.state.pesan}</p></div>}
-        <Outlet />
+        <div key={lokasi.pathname} className="transisi-halaman"><Outlet /></div>
       </main>
       {operasional ? <footer className="footer"><img src={logo} alt="" /><p>© 2026 Rental Camping Indonesia</p></footer> : <footer className="meadow-footer" aria-label="Tentang Rental Camping"><img className="meadow-footer-art" src={footerArtwork} alt="" /><div className="meadow-footer-content"><div className="meadow-footer-cta"><h2>Saatnya melangkah lebih jauh.</h2><p className="meadow-footer-accent">Cerita baik menunggu di luar sana.</p><p>Siapkan perlengkapanmu. Sisanya, biarkan alam yang bercerita.</p><Link to="/katalog" className="tombol-utama">Mulai Sewa</Link></div><div className="meadow-footer-divider" /><div className="meadow-footer-main"><div className="meadow-footer-brand"><div><img src={logoTerbalik} alt="" /><strong>Rental Camping</strong></div><p>Penyedia perlengkapan outdoor untuk perjalanan yang lebih nyaman dan berkesan.</p></div><FooterLinks title="JELAJAHI" links={[["Katalog Alat", "/katalog"], ["Paket Sewa", "/#paket"], ["Cara Sewa", "/#cara-sewa"]]} /><FooterLinks title="INFORMASI" links={[["Syarat & Ketentuan", "/syarat-ketentuan"], ["Kebijakan Privasi", "/kebijakan-privasi"], ["Bantuan & FAQ", "/#bantuan"]]} /><FooterLinks title="HUBUNGI KAMI" links={[["Bantuan & FAQ", "/#bantuan"], ["+62 812-3456-7890", "tel:+6281234567890"], ["Yogyakarta, Indonesia", "#"]]} /></div><div className="meadow-footer-divider" /><p className="meadow-footer-copyright">© 2026 Rental Camping Indonesia. Hak Cipta Dilindungi.</p></div></footer>}
     </div>
