@@ -66,7 +66,7 @@ const config = {
   mail: {
     apiToken: process.env.MAILTRAP_API_TOKEN || '',
     fromEmail: process.env.MAIL_FROM_EMAIL || 'hello@demomailtrap.co',
-    fromName: process.env.MAIL_FROM_NAME || 'Rental Alat Camping',
+    fromName: process.env.MAIL_FROM_NAME || 'Rental Camping',
   },
 
   app: {
