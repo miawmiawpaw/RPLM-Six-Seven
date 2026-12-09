@@ -228,6 +228,14 @@ async function ambilPesanan(orderId, userId = null, trx = db) {
   }
 
   const items = await trx('OrderItem').where({ order_id: orderId });
+  // Unit fisik yang direservasi (paket sudah diurai ke komponen). Baris OrderItem bertipe BUNDLE
+  // tidak punya item_id, jadi formulir serah-terima memakai daftar ini, bukan `items`.
+  const unitChecklist = await trx('StockReservation')
+    .join('Item', 'Item.item_id', 'StockReservation.item_id')
+    .where({ 'StockReservation.order_id': orderId, 'StockReservation.status': 'AKTIF' })
+    .groupBy('Item.item_id', 'Item.nama', 'Item.kode_barang')
+    .select('Item.item_id', 'Item.nama', 'Item.kode_barang')
+    .sum({ kuantitas: 'StockReservation.kuantitas' });
 
   return {
     order_id: String(pesanan.order_id),
@@ -243,6 +251,12 @@ async function ambilPesanan(orderId, userId = null, trx = db) {
     total_akhir: Number(pesanan.total_akhir),
     batas_pembayaran: pesanan.batas_pembayaran,
     catatan: pesanan.catatan,
+    unit_checklist: unitChecklist.map((u) => ({
+      item_id: String(u.item_id),
+      nama: u.nama,
+      kode_barang: u.kode_barang,
+      kuantitas: Number(u.kuantitas),
+    })),
     items: items.map((i) => ({
       order_item_id: String(i.order_item_id),
       tipe: i.tipe,

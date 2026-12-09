@@ -48,7 +48,11 @@ export default function FormulirChecklist() {
         // sehingga daftar alat selalu kosong dan formulir serah-terima tidak
         // pernah terisi.
         setBaris(
-          ((hasil.data.pesanan && hasil.data.pesanan.items) || []).map((it) => ({
+          (() => {
+            const p = hasil.data.pesanan || {};
+            // Paket (BUNDLE) tidak punya item_id; pakai unit fisik terreservasi bila tersedia.
+            return p.unit_checklist?.length ? p.unit_checklist : (p.items || []).filter((it) => it.item_id);
+          })().map((it) => ({
             item_id: it.item_id,
             nama: it.nama,
             kuantitas: it.kuantitas,
