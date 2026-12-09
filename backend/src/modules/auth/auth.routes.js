@@ -17,6 +17,7 @@ const router = express.Router();
 
 /** Tiap permintaan kirim ulang mengirim email, jadi batasnya lebih ketat dari limiter /api/auth. */
 const limiterKirimUlang = rateLimit({
+  skip: () => require('../../config').rateLimitMati,
   windowMs: 15 * 60 * 1000,
   limit: 5,
   standardHeaders: 'draft-7',

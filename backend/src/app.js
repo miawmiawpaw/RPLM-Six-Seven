@@ -21,7 +21,9 @@ app.use(
 
 // ─── Rate limiting (REQ-4.1.5 + mitigasi tambahan §6.2) ──────────────────────
 // Dibedakan: endpoint autentikasi jauh lebih ketat daripada API umum.
+const skip = () => config.rateLimitMati;
 const limiterUmum = rateLimit({
+  skip,
   windowMs: 15 * 60 * 1000,
   limit: 300,
   standardHeaders: 'draft-7',
@@ -30,6 +32,7 @@ const limiterUmum = rateLimit({
 });
 
 const limiterAuth = rateLimit({
+  skip,
   windowMs: 15 * 60 * 1000,
   limit: 20,
   standardHeaders: 'draft-7',

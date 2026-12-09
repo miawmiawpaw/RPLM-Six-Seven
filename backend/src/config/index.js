@@ -30,6 +30,8 @@ const PENYEDIA_BAYAR = (process.env.PAYMENT_PROVIDER || 'xendit').toLowerCase();
 const config = {
   env,
   isProduction,
+  // Hanya untuk pengembangan: tidak pernah berlaku di production.
+  rateLimitMati: !isProduction && process.env.DISABLE_RATE_LIMIT === 'true',
   port: Number(process.env.PORT || 3000),
 
   // SRS §2.5 — seluruh data transaksi memakai UTC+7 (WIB)
