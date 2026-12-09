@@ -133,7 +133,7 @@ async function kirimUlangVerifikasi(email) {
   const user = await db('User').where({ email }).first();
   if (user && user.status_verifikasi === 'BELUM_VERIFIKASI') {
     // Sengaja tidak ditunggu: lama pengiriman SMTP tidak boleh membedakan respons.
-    kirimEmailVerifikasi(user);
+    kirimEmailVerifikasi(user).catch(() => {});
   }
   return { terkirim: true };
 }

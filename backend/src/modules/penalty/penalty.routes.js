@@ -24,7 +24,7 @@ const skemaLunas = z.object({
 });
 
 const skemaSesuaikan = z.object({
-  nominal: z.coerce.number().min(0, 'Nominal tidak boleh negatif.'),
+  nominal: z.number({ required_error: 'Nominal wajib diisi.', invalid_type_error: 'Nominal harus berupa angka.' }).min(0, 'Nominal tidak boleh negatif.').max(9999999999, 'Nominal terlalu besar.'),
   alasan: z.string({ required_error: 'Alasan penyesuaian wajib diisi.' })
     .trim()
     .min(1, 'Alasan penyesuaian wajib diisi.')

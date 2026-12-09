@@ -209,6 +209,16 @@ async function catatPengembalian({ orderId, petugasId, catatan, fotoUrl, items, 
       throw new ValidationError('Waktu pengembalian tidak boleh di masa depan.');
     }
     if (waktuKembali) {
+      const serahTerima = await trx('ChecklistRecord')
+        .where({ order_id: orderId, tipe: 'SERAH_TERIMA' })
+        .first('waktu_aktual');
+      // dateStrings: DATETIME dibaca sebagai teks WIB tanpa zona waktu.
+      const waktuSerah = serahTerima && new Date(`${String(serahTerima.waktu_aktual).replace(' ', 'T')}+07:00`);
+      if (waktuSerah && waktuAktual < waktuSerah) {
+        throw new ValidationError('Waktu pengembalian tidak boleh sebelum waktu serah-terima.');
+      }
+    }
+    if (waktuKembali) {
       await catatAudit({
         trx,
         aksi: AKSI_AUDIT.PENGEMBALIAN,
@@ -278,6 +288,14 @@ async function catatPengembalian({ orderId, petugasId, catatan, fotoUrl, items, 
     }
 
     // ─── 3. Ganti rugi + perbarui kondisi alat ───────────────────────────────
+    // Kunci alat terdampak berurutan item_id, sama seperti checkout, agar tidak saling deadlock.
+    const idTerdampak = [...new Set((items || [])
+      .filter((i) => [KONDISI_ALAT.RUSAK_BERAT, KONDISI_ALAT.HILANG].includes(i.kondisi))
+      .map((i) => Number(i.item_id)))].sort((a, b) => a - b);
+    if (idTerdampak.length) {
+      await trx('Item').whereIn('item_id', idTerdampak).orderBy('item_id').forUpdate().select('item_id');
+    }
+
     for (const item of items || []) {
       // REQ-4.5.3 & SRS §5.5 — unit rusak berat / hilang tidak kembali ke stok sewa.
       // Hanya unit terdampak yang dikurangi dari stok_fisik (bukan seluruh record alat);

@@ -266,7 +266,7 @@ function BagianPelunasan() {
                             <input
                               type="number"
                               min="0"
-                              step="500"
+                              step="1"
                               value={sesuai.nominal}
                               onChange={(e) => setSesuai({ ...sesuai, nominal: e.target.value })}
                               required
@@ -485,7 +485,7 @@ function BagianTarif() {
             <input
               type="number"
               min="0"
-              step="500"
+              step="1"
               value={formulir.nominal}
               onChange={(e) => setFormulir({ ...formulir, nominal: e.target.value })}
               placeholder="cth. 50000"

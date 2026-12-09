@@ -1123,7 +1123,7 @@ function dendaSesuaikan(penaltyId, body = {}) {
   const alasan = String(body.alasan || '').trim();
   const nominal = Number(body.nominal);
   if (!alasan || !Number.isFinite(nominal) || nominal < 0) {
-    return galat('VALIDASI_GAGAL', 'Nominal dan alasan penyesuaian wajib diisi.', 400);
+    return galat('VALIDASI_GAGAL', 'Nominal dan alasan penyesuaian wajib diisi.', 422);
   }
   for (const p of db.pesanan) {
     const d = p.denda.find((x) => x.penalty_id === String(penaltyId));
@@ -1299,7 +1299,9 @@ function laporanPemanfaatan(kueri) {
 function laporanPendapatan(kueri) {
   const { dari, sampai } = periodeDari(kueri);
   const dalamPeriode = db.pesanan.filter((p) => p.tanggal_mulai >= dari && p.tanggal_mulai <= sampai);
-  const dihitung = dalamPeriode.filter((p) => p.status !== 'DIBATALKAN' && p.status !== 'GAGAL_KEDALUWARSA');
+  // Sama dengan backend: hanya pesanan yang sudah dibayar.
+  const DIBAYAR = ['DIBAYAR', 'DISIAPKAN', 'SEDANG_DISEWA', 'DIKEMBALIKAN', 'SELESAI'];
+  const dihitung = dalamPeriode.filter((p) => DIBAYAR.includes(p.status));
 
   const pendapatanSewa = dihitung.reduce((j, p) => j + Number(p.total_sewa), 0);
   const biayaTambahan = dihitung.reduce((j, p) => j + Number(p.total_biaya_tambahan), 0);
@@ -1339,7 +1341,7 @@ function laporanPendapatan(kueri) {
     biaya_tambahan: biayaTambahan,
     total_pendapatan: pendapatanSewa,
     total_denda: totalDenda,
-    total_keseluruhan: pendapatanSewa + biayaTambahan + totalDenda,
+    total_keseluruhan: pendapatanSewa + totalDenda,
     rincian: Object.values(perHari).sort((a, b) => (a.tanggal < b.tanggal ? 1 : -1)),
     rincian_denda: Object.values(perTipe),
   });
