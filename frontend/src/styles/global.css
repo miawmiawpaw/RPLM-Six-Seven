@@ -1677,3 +1677,36 @@ select { appearance: none; padding-right: 40px; background-image: url("data:imag
 @media (max-width: 560px) { .psn-tiket-aksi { align-items: stretch; } .psn-tiket-tombol { width: 100%; } .psn-tiket-tombol .tombol-besar { flex: 1; } .psn-lapangan-data div { grid-template-columns: 1fr; gap: 0; } }
 @media (max-width: 900px) { .landing-hero-bg { opacity: .38; } }
 @media (max-width: 560px) { .psn-tiket h1 { font-size: 22px; line-height: 30px; overflow-wrap: normal; word-break: keep-all; } }
+
+/* ─── HP: beranda lebih pendek, katalog lebih padat ─────────────────────────── */
+@media (max-width: 560px) {
+  /* Paket Pilihan: carousel yang bisa digeser, kartu berikutnya mengintip. */
+  .landing-packages .landing-grid-three {
+    display: flex; gap: 12px; margin: 0 -20px; padding: 0 20px 8px; overflow-x: auto;
+    scroll-snap-type: x mandatory; scroll-padding-left: 20px; overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .landing-packages .landing-grid-three::-webkit-scrollbar { display: none; }
+  .landing-packages .landing-product { flex: 0 0 82%; scroll-snap-align: start; }
+
+  /* Kategori: 2 kolom (2x2) dengan ikon di atas teks. */
+  .landing-categories .landing-grid-four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .landing-categories .landing-category { flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; }
+  .landing-categories .landing-category-icon { flex-basis: 48px; width: 48px; height: 48px; }
+
+  /* Katalog: 2 kolom kartu ringkas. */
+  .kat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .kat-kartu { gap: 4px; padding: 8px 8px 12px; border-radius: 16px; }
+  .kat-kartu:hover { transform: none; }
+  .kat-ubin { height: 112px; border-radius: 12px; }
+  .kat-lencana { top: 6px; left: 6px; padding: 2px 8px; font-size: 11px; line-height: 14px; }
+  .kat-kartu > small { margin-top: 4px; font-size: 10px; line-height: 14px; }
+  .kat-kartu h3 { font-size: 14px; line-height: 20px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .kat-ket, .kat-chip { display: none; }
+  .kat-harga { padding-top: 4px; flex-wrap: wrap; gap: 0 4px; }
+  .kat-harga strong { font-size: 15px; line-height: 22px; }
+  .kat-aksi-baris { grid-template-columns: 1fr; padding-top: 4px; }
+  .kat-tombol-garis { display: none; }
+  .kat-tombol { min-height: 40px; padding: 0 8px; font-size: 13px; }
+  .kat-kartu .landing-stock, .kat-kartu .status-habis { font-size: 12px; line-height: 16px; }
+}
