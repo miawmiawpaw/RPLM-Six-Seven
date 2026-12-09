@@ -30,6 +30,17 @@ router.post(
   })
 );
 
+/** POST /api/payment/penalty — bayar denda dan ganti rugi pesanan sendiri — REQ-4.7.4 */
+router.post(
+  '/penalty',
+  authenticate,
+  validate(skemaBuatPembayaran),
+  asyncHandler(async (req, res) => {
+    const hasil = await service.buatTransaksiDenda({ orderId: req.body.order_id, userId: req.user.id });
+    res.status(201).json({ status: 'sukses', message: 'Transaksi pembayaran denda dibuat.', data: hasil });
+  })
+);
+
 /** GET /api/payment/status/:orderId — status pembayaran terakhir sebuah pesanan */
 router.get(
   '/status/:orderId',

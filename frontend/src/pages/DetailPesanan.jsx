@@ -138,6 +138,26 @@ export default function DetailPesanan() {
     }
   }
 
+  async function bayarDenda() {
+    setSedangAksi(true);
+    setPesanAksi(null);
+    try {
+      const hasil = await api.pembayaran.bayarDenda(orderId);
+      if (hasil.data.redirect_url) {
+        window.location.href = hasil.data.redirect_url;
+      } else if (hasil.data.mode_mock) {
+        setPesanAksi({ jenis: 'sukses', teks: hasil.data.pesan_mock });
+        await muat();
+      } else {
+        setPesanAksi({ jenis: 'galat', teks: 'Halaman pembayaran denda tidak tersedia. Hubungi petugas.' });
+      }
+    } catch (err) {
+      setPesanAksi({ jenis: 'galat', teks: err.message });
+    } finally {
+      setSedangAksi(false);
+    }
+  }
+
   if (memuat) return <section className="halaman"><Rangka teks="Memuat pesanan…" /></section>;
 
   if (galat) {
@@ -161,7 +181,13 @@ export default function DetailPesanan() {
   const hari = durasiHari(p.tanggal_mulai, p.tanggal_selesai);
   const lokasi = p.lokasi_pengambilan || 'Lokasi utama';
   const subtotal = (baris) => baris.harga_satuan * baris.kuantitas * hari;
-  const adaDendaBelumLunas = denda.some((d) => d.status_pelunasan !== 'LUNAS');
+  const dendaBelumLunas = denda.filter((d) => d.status_pelunasan !== 'LUNAS').reduce((j, d) => j + Number(d.nominal || 0), 0);
+  const adaDendaBelumLunas = dendaBelumLunas > 0;
+  const dendaLunas = totalDenda - dendaBelumLunas;
+  // Sewa dibayar di awal; yang masih harus dibayar setelah itu hanya denda yang belum lunas.
+  const sewaSudahDibayar = ['DIBAYAR', 'DISIAPKAN', 'SEDANG_DISEWA', 'DIKEMBALIKAN', 'SELESAI'].includes(p.status);
+  const perluDibayar = p.status === 'MENUNGGU_PEMBAYARAN' ? Number(p.total_akhir) : dendaBelumLunas;
+  const bolehBayarDenda = p.status === 'DIKEMBALIKAN' && adaDendaBelumLunas;
 
   const langkahBerikut = {
     MENUNGGU_PEMBAYARAN: 'Selesaikan pembayaran agar alatmu terkunci.',
@@ -295,12 +321,21 @@ export default function DetailPesanan() {
 
   const rincianBiaya = (
     <dl className="daftar-data">
-      <dt>Subtotal sewa</dt>
+      <dt>{sewaSudahDibayar ? 'Sewa (sudah dibayar)' : 'Sewa'}</dt>
       <dd>{rupiah(p.total_sewa)}</dd>
-      {Number(p.total_biaya_tambahan) > 0 && (<><dt>Biaya tambahan</dt><dd>{rupiah(p.total_biaya_tambahan)}</dd></>)}
-      {Number(totalDenda) > 0 && (<><dt>Denda</dt><dd>{rupiah(totalDenda)}</dd></>)}
-      <dt>Total</dt>
-      <dd className="total-besar">{rupiah(p.total_akhir)}</dd>
+      {totalDenda > 0 && (
+        <>
+          <dt>Denda dan ganti rugi</dt>
+          <dd>{rupiah(totalDenda)}</dd>
+          {dendaLunas > 0 && (<><dt>Denda sudah lunas</dt><dd>{rupiah(dendaLunas)}</dd></>)}
+        </>
+      )}
+      {perluDibayar > 0 && (
+        <>
+          <dt>{p.status === 'MENUNGGU_PEMBAYARAN' ? 'Total bayar' : 'Perlu dibayar'}</dt>
+          <dd className="total-besar">{rupiah(perluDibayar)}</dd>
+        </>
+      )}
     </dl>
   );
 
@@ -434,14 +469,19 @@ export default function DetailPesanan() {
         </p>
         <div className="psn-tiket-aksi">
           <div>
-            <small>Total</small>
-            <strong>{rupiah(p.total_akhir)}</strong>
+            <small>{perluDibayar > 0 ? (p.status === 'MENUNGGU_PEMBAYARAN' ? 'Total' : 'Denda yang harus dibayar') : 'Total sewa'}</small>
+            <strong>{rupiah(perluDibayar > 0 ? perluDibayar : p.total_sewa)}</strong>
           </div>
           <div className="psn-tiket-tombol">
             {pesanTindakan}
             {p.status === 'MENUNGGU_PEMBAYARAN' && (
               <button type="button" className="tombol-utama tombol-besar" onClick={bayarSekarang} disabled={sedangAksi}>
                 {sedangAksi ? 'Membuka pembayaran…' : 'Bayar sekarang'}
+              </button>
+            )}
+            {bolehBayarDenda && (
+              <button type="button" className="tombol-utama tombol-besar" onClick={bayarDenda} disabled={sedangAksi}>
+                {sedangAksi ? 'Membuka pembayaran…' : 'Bayar denda'}
               </button>
             )}
             {bolehBatalkan && (

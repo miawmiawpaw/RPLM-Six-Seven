@@ -114,15 +114,15 @@ function hitungKedaluwarsa(batasPembayaran, sekarang = new Date()) {
 }
 
 /** Buat transaksi Snap lewat REST API (fetch bawaan Node 20+, tanpa SDK). */
-async function buatTransaksi({ pesanan, user, batasPembayaran }) {
+async function buatTransaksi({ pesanan, user, batasPembayaran, externalId, nominal }) {
   const basisUrl = config.midtrans.isProduction
     ? 'https://app.midtrans.com/snap/v1/transactions'
     : 'https://app.sandbox.midtrans.com/snap/v1/transactions';
 
   const payload = {
     transaction_details: {
-      order_id: pesanan.kode_pesanan,
-      gross_amount: Math.round(pesanan.total_akhir),
+      order_id: externalId || pesanan.kode_pesanan,
+      gross_amount: Math.round(nominal ?? pesanan.total_akhir),
     },
     customer_details: {
       first_name: user?.nama || 'Pelanggan',

@@ -209,3 +209,57 @@ test('laporan: hanya pesanan terbayar, denda dihitung sekali, pemanfaatan = unit
   const dasbor = await report.ringkasanDashboard();
   assert.ok(dasbor.pendapatan_bulan_ini < 999000, 'pesanan belum dibayar bukan pendapatan');
 });
+
+// ─── Pembayaran denda online (REQ-4.7.4) ──────────────────────────────────────
+
+const crypto = require('crypto');
+const config = require('../src/config');
+const paymentService = require('../src/modules/payment/payment.service');
+
+const notifDenda = (kode, nominal, idTransaksi) => {
+  const b = { order_id: `${kode}-DENDA-1700000000000`, status_code: '200', gross_amount: `${nominal}.00`, transaction_status: 'settlement', transaction_id: idTransaksi, payment_type: 'qris' };
+  b.signature_key = crypto.createHash('sha512').update(`${b.order_id}${b.status_code}${b.gross_amount}${config.midtrans.serverKey}`).digest('hex');
+  return Buffer.from(JSON.stringify(b));
+};
+
+async function buatPesananDikembalikan(kode, nominalDenda) {
+  const { user_id: userId } = await db('User').where({ email: 'admin@rentalcamping.test' }).first();
+  const [orderId] = await db('Order').insert({
+    kode_pesanan: `RAC-UJI-${kode}`, user_id: userId, tanggal_mulai: tanggal(-3), tanggal_selesai: tanggal(-2),
+    status: 'DIKEMBALIKAN', total_sewa: 80000, total_biaya_tambahan: nominalDenda, total_akhir: 80000 + nominalDenda, batas_pembayaran: new Date(),
+  });
+  await db('Penalty').insert({ order_id: orderId, tipe: 'DENDA_KETERLAMBATAN', nominal: nominalDenda, status_pelunasan: 'BELUM_LUNAS' });
+  return { orderId, userId, kode: `RAC-UJI-${kode}` };
+}
+
+test('callback pembayaran denda melunasi denda tanpa mengubah status pesanan', async (t) => {
+  if (lewati(t)) return;
+  const { orderId, kode } = await buatPesananDikembalikan('P1', 30000);
+
+  const hasil = await paymentService.tanganiNotifikasi({ rawBody: notifDenda(kode, 30000, 'tid-denda-1') });
+  assert.equal(hasil.jenis, 'denda');
+  assert.equal((await db('Penalty').where({ order_id: orderId }).first()).status_pelunasan, 'LUNAS');
+  assert.equal((await db('Order').where({ order_id: orderId }).first()).status, 'DIKEMBALIKAN');
+
+  // Callback ganda tidak mengubah apa pun.
+  const ulang = await paymentService.tanganiNotifikasi({ rawBody: notifDenda(kode, 30000, 'tid-denda-1') });
+  assert.equal(ulang.status, 'diabaikan');
+});
+
+test('callback denda dengan nominal kurang dari tunggakan tidak melunasi', async (t) => {
+  if (lewati(t)) return;
+  const { orderId, kode } = await buatPesananDikembalikan('P2', 30000);
+
+  await paymentService.tanganiNotifikasi({ rawBody: notifDenda(kode, 10000, 'tid-denda-2') });
+  assert.equal((await db('Penalty').where({ order_id: orderId }).first()).status_pelunasan, 'BELUM_LUNAS');
+});
+
+test('bayar denda ditolak bila pesanan belum dikembalikan atau tidak ada denda', async (t) => {
+  if (lewati(t)) return;
+  const { orderId: disewa, userId } = await buatPesananTerlambat('P3').then(async (r) => ({ ...r, userId: (await db('Order').where({ order_id: r.orderId }).first()).user_id }));
+  await assert.rejects(() => paymentService.buatTransaksiDenda({ orderId: disewa, userId }), { code: 'DENDA_TIDAK_DAPAT_DIBAYAR' });
+
+  const { orderId: bersih } = await buatPesananDikembalikan('P4', 30000);
+  await db('Penalty').where({ order_id: bersih }).update({ status_pelunasan: 'LUNAS' });
+  await assert.rejects(() => paymentService.buatTransaksiDenda({ orderId: bersih, userId }), { code: 'TIDAK_ADA_DENDA' });
+});

@@ -621,6 +621,17 @@ function pembayaranBuat(body) {
   });
 }
 
+function pembayaranDenda(body) {
+  const pesanan = db.pesanan.find((p) => p.order_id === String(body?.order_id));
+  if (!pesanan) return galat('TIDAK_DITEMUKAN', 'Pesanan tidak ditemukan.', 404);
+  const belum = pesanan.denda.filter((d) => d.status_pelunasan === 'BELUM_LUNAS');
+  if (!belum.length) return galat('TIDAK_ADA_DENDA', 'Tidak ada denda yang perlu dibayar.', 409);
+  const nominal = belum.reduce((j, d) => j + Number(d.nominal), 0);
+  // Mode mock tidak menyambung ke Xendit: denda langsung ditandai lunas.
+  belum.forEach((d) => { d.status_pelunasan = 'LUNAS'; });
+  return sukses({ token: null, redirect_url: null, kode_pesanan: pesanan.kode_pesanan, nominal, mode_mock: true, pesan_mock: 'Pembayaran mock: denda ditandai lunas.' });
+}
+
 function pembayaranStatus(orderId) {
   const pesanan = db.pesanan.find((p) => p.order_id === String(orderId));
   if (!pesanan) return galat('TIDAK_DITEMUKAN', 'Pesanan tidak ditemukan.', 404);
@@ -1484,6 +1495,7 @@ const rute = [
 
   // Pembayaran
   ['POST', /^\/payment\/create$/, (m, q, body) => pembayaranBuat(body)],
+  ['POST', /^\/payment\/penalty$/, (m, q, body) => pembayaranDenda(body)],
   ['GET', /^\/payment\/status\/([^/]+)$/, (m) => pembayaranStatus(m[1])],
 
   // Inventaris

@@ -68,12 +68,13 @@ function hitungDurasiDetik(batasPembayaran, sekarang = new Date()) {
   return Math.max(60, Math.floor((batasPembayaran.getTime() - sekarang.getTime()) / 1000));
 }
 
-async function buatTransaksi({ pesanan, user, batasPembayaran }) {
+async function buatTransaksi({ pesanan, user, batasPembayaran, externalId, nominal, deskripsi }) {
+  // externalId/nominal/deskripsi menggantikan bawaan pesanan (dipakai untuk membayar denda).
   const payload = {
-    external_id: pesanan.kode_pesanan,
-    amount: Math.round(pesanan.total_akhir),
+    external_id: externalId || pesanan.kode_pesanan,
+    amount: Math.round(nominal ?? pesanan.total_akhir),
     currency: 'IDR',
-    description: `Sewa alat camping ${pesanan.kode_pesanan}`,
+    description: deskripsi || `Sewa alat camping ${pesanan.kode_pesanan}`,
     payer_email: user?.email,
     invoice_duration: hitungDurasiDetik(batasPembayaran),
     success_redirect_url: `${config.app.baseUrl}/pesanan/${pesanan.order_id}`,

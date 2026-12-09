@@ -234,6 +234,7 @@ export const api = {
 
   pembayaran: {
     buat: (orderId) => panggil('/payment/create', { metode: 'POST', body: { order_id: orderId } }),
+    bayarDenda: (orderId) => panggil('/payment/penalty', { metode: 'POST', body: { order_id: orderId } }),
     status: (orderId) => panggil(`/payment/status/${orderId}`),
   },
 

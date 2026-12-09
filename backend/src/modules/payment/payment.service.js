@@ -14,6 +14,8 @@ const notifikasi = require('../notification/notification.service');
  * PAYMENT_PROVIDER (baku: Midtrans, ADR-11).
  */
 
+const POLA_DENDA = /^(.+)-DENDA-\d+$/;
+
 /** DATETIME dibaca sebagai string WIB tanpa zona (dateStrings + timezone +07:00 di config/database.js). */
 function parseWaktuWib(nilai) {
   return nilai instanceof Date ? nilai : new Date(`${String(nilai).replace(' ', 'T')}+07:00`);
@@ -41,8 +43,11 @@ async function tanganiNotifikasi({ rawBody, headers = {}, ip = null }) {
   const hasil = await db.transaction(async (trx) => {
     // ADR-10: kunci baris Order lebih dulu; seluruh keputusan di bawah memakai baris terkunci ini
     // sehingga tidak berpacu dengan scheduler kedaluwarsa atau pembatalan pelanggan.
-    const pesanan = await trx('Order').where({ kode_pesanan: notif.kodePesanan }).forUpdate().first();
-    if (!pesanan) throw new NotFoundError(`Pesanan dengan kode ${notif.kodePesanan} tidak ditemukan.`);
+    // Pembayaran denda memakai external_id `<kode_pesanan>-DENDA-<waktu>`.
+    const untukDenda = POLA_DENDA.exec(notif.kodePesanan);
+    const kodeOrder = untukDenda ? untukDenda[1] : notif.kodePesanan;
+    const pesanan = await trx('Order').where({ kode_pesanan: kodeOrder }).forUpdate().first();
+    if (!pesanan) throw new NotFoundError(`Pesanan dengan kode ${kodeOrder} tidak ditemukan.`);
     orderId = pesanan.order_id;
 
     // ─── Idempotensi (FR-034) ────────────────────────────────────────────────
@@ -81,6 +86,41 @@ async function tanganiNotifikasi({ rawBody, headers = {}, ip = null }) {
       keterangan: `Notifikasi ${penyedia.nama}: ${notif.keterangan}`,
       ip,
     });
+
+    // ─── Pembayaran denda: pesanan sudah lunas sewanya, status pesanan tidak diubah ───
+    if (untukDenda) {
+      if (notif.status === 'SUKSES') {
+        const belumLunas = await trx('Penalty').where({ order_id: pesanan.order_id, status_pelunasan: 'BELUM_LUNAS' }).forUpdate();
+        const totalBelum = belumLunas.reduce((j, d) => j + Number(d.nominal), 0);
+        if (belumLunas.length && notif.nominal >= totalBelum) {
+          await trx('Penalty')
+            .whereIn('penalty_id', belumLunas.map((d) => d.penalty_id))
+            .update({ status_pelunasan: 'LUNAS', updated_at: trx.fn.now() });
+          await catatAudit({
+            trx,
+            aksi: AKSI_AUDIT.DENDA_LUNAS,
+            entity: 'Order',
+            entityId: pesanan.order_id,
+            sesudah: { payment_id: String(paymentId), nominal: notif.nominal },
+            keterangan: `Denda dilunasi online lewat ${penyedia.nama} (${notif.idTransaksi}).`,
+            ip,
+          });
+        } else {
+          // Denda berubah (disesuaikan admin atau sudah lunas) setelah invoice dibuat: butuh tindak lanjut manual.
+          console.warn(`[PEMBAYARAN] Denda pesanan ${pesanan.kode_pesanan}: dibayar ${notif.nominal}, tertunggak ${totalBelum}. Periksa manual.`);
+          await catatAudit({
+            trx,
+            aksi: AKSI_AUDIT.PEMBAYARAN_PERLU_REFUND,
+            entity: 'Order',
+            entityId: pesanan.order_id,
+            sesudah: { payment_id: String(paymentId), nominal: notif.nominal, denda_tertunggak: totalBelum },
+            keterangan: `Pembayaran denda ${notif.nominal} tidak cocok dengan denda tertunggak ${totalBelum}. Periksa manual.`,
+            ip,
+          });
+        }
+      }
+      return { status: 'diproses', payment_id: String(paymentId), status_pembayaran: notif.status, jenis: 'denda' };
+    }
 
     // ─── Perbarui status pesanan bila pembayaran berhasil ────────────────────
     // Hanya transisi dari MENUNGGU_PEMBAYARAN ke DIBAYAR yang dilakukan di sini.
@@ -184,7 +224,44 @@ async function buatTransaksiPembayaran({ orderId, userId }) {
   };
 }
 
+/**
+ * Buat transaksi untuk melunasi denda dan biaya ganti rugi sebuah pesanan — REQ-4.7.4.
+ * Nominal = jumlah denda yang belum lunas saat ini; sewa sudah dibayar di awal dan tidak ikut.
+ */
+async function buatTransaksiDenda({ orderId, userId }) {
+  const pesanan = await orderService.ambilPesanan(orderId, userId);
+  if (pesanan.status !== STATUS_PESANAN.DIKEMBALIKAN) {
+    throw new ConflictError(`Denda hanya dapat dibayar setelah alat dikembalikan. Status saat ini: ${pesanan.status}.`, 'DENDA_TIDAK_DAPAT_DIBAYAR');
+  }
+  const belumLunas = await db('Penalty').where({ order_id: pesanan.order_id, status_pelunasan: 'BELUM_LUNAS' });
+  const nominal = Math.round(belumLunas.reduce((j, d) => j + Number(d.nominal), 0));
+  if (nominal <= 0) throw new ConflictError('Tidak ada denda yang perlu dibayar.', 'TIDAK_ADA_DENDA');
+
+  const penyedia = penyediaAktif();
+  const user = await db('User').where({ user_id: pesanan.user_id }).first();
+  const transaksi = await penyedia.buatTransaksi({
+    pesanan,
+    user,
+    batasPembayaran: new Date(Date.now() + 24 * 3600 * 1000),
+    externalId: `${pesanan.kode_pesanan}-DENDA-${Date.now()}`,
+    nominal,
+    deskripsi: `Denda sewa alat camping ${pesanan.kode_pesanan}`,
+  });
+
+  await db('Payment').insert({
+    order_id: pesanan.order_id,
+    metode: penyedia.nama.toUpperCase(),
+    status: 'PENDING',
+    nominal,
+    referensi_gateway: transaksi.referensi,
+    waktu: db.fn.now(),
+  });
+
+  return { token: transaksi.token, redirect_url: transaksi.redirect_url, kode_pesanan: pesanan.kode_pesanan, nominal };
+}
+
 module.exports = {
+  buatTransaksiDenda,
   parseWaktuWib,
   tanganiNotifikasi,
   buatTransaksiPembayaran,
