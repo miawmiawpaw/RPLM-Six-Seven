@@ -102,7 +102,16 @@ async function daftar({ nama, email, nomor_telepon, password }) {
     sesudah: { nama, email, role: PERAN.PELANGGAN },
   });
 
-  // Token hanya dikirim lewat email — tidak pernah dikembalikan di respons.
+  await kirimEmailVerifikasi(user);
+
+  return { pengguna: penggunaAman(user) };
+}
+
+/**
+ * Terbitkan token verifikasi 24 jam dan kirim lewat email. Tidak pernah melempar galat.
+ * Token hanya dikirim lewat email — tidak pernah dikembalikan di respons.
+ */
+async function kirimEmailVerifikasi(user) {
   const tokenVerifikasi = terbitkanToken(user, JENIS_TOKEN.VERIFIKASI_EMAIL, '24h');
   try {
     await kirimEmail({
@@ -114,8 +123,19 @@ async function daftar({ nama, email, nomor_telepon, password }) {
     // Akun sudah dibuat; kegagalan SMTP tidak boleh membatalkan pendaftaran.
     console.error('[EMAIL] Gagal kirim verifikasi:', err.message);
   }
+}
 
-  return { pengguna: penggunaAman(user) };
+/**
+ * REQ-4.1.2 — kirim ulang email verifikasi bila tautan hilang atau kedaluwarsa.
+ * Hasil selalu sama, terdaftar atau tidak, agar email yang ada tidak terbocorkan.
+ */
+async function kirimUlangVerifikasi(email) {
+  const user = await db('User').where({ email }).first();
+  if (user && user.status_verifikasi === 'BELUM_VERIFIKASI') {
+    // Sengaja tidak ditunggu: lama pengiriman SMTP tidak boleh membedakan respons.
+    kirimEmailVerifikasi(user);
+  }
+  return { terkirim: true };
 }
 
 /** REQ-4.1.2 — verifikasi email. */
@@ -189,8 +209,10 @@ async function masuk({ email, password }, ip = null) {
   }
 
   if (user.status_verifikasi !== 'AKTIF') {
-    throw new ForbiddenError(
-      'Akun belum diverifikasi. Silakan periksa email Anda untuk tautan verifikasi.'
+    // Kode khusus agar klien dapat menawarkan kirim ulang email verifikasi.
+    throw Object.assign(
+      new ForbiddenError('Akun belum diverifikasi. Silakan periksa email Anda untuk tautan verifikasi.'),
+      { code: 'AKUN_BELUM_VERIFIKASI' }
     );
   }
 
@@ -337,6 +359,7 @@ module.exports = {
   JENIS_TOKEN,
   daftar,
   verifikasiEmail,
+  kirimUlangVerifikasi,
   masuk,
   perbaruiToken,
   lupaKataSandi,

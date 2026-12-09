@@ -319,6 +319,12 @@ function authVerifikasiEmail(body) {
   return sukses({ pengguna: penggunaAman(pengguna), sudahVerifikasi: true });
 }
 
+function authKirimUlangVerifikasi(body) {
+  // Mode mock tidak mengirim email; respons selalu sama agar tidak membocorkan email terdaftar.
+  if (!(body?.email || '').trim()) return galat('VALIDASI_GAGAL', 'Email wajib diisi.', 422);
+  return sukses({ terkirim: true }, { message: 'Jika akun belum terverifikasi, email verifikasi baru sudah dikirim.' });
+}
+
 function authLupaKataSandi(body) {
   const email = (body?.email || '').toLowerCase().trim();
   const ada = db.pengguna.some((p) => p.email.toLowerCase() === email);
@@ -1431,6 +1437,7 @@ const rute = [
   ['POST', /^\/auth\/refresh$/, (m, q, body) => authRefresh(body)],
   ['POST', /^\/auth\/verify-email$/, (m, q, body) => authVerifikasiEmail(body)],
   ['POST', /^\/auth\/forgot-password$/, (m, q, body) => authLupaKataSandi(body)],
+  ['POST', /^\/auth\/resend-verification$/, (m, q, body) => authKirimUlangVerifikasi(body)],
   ['POST', /^\/auth\/reset-password$/, (m, q, body) => authAturUlangKataSandi(body)],
   ['POST', /^\/auth\/logout$/, () => authKeluar()],
   ['GET', /^\/auth\/me$/, () => authSaya()],

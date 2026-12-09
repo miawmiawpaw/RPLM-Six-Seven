@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, BERANDA_PERAN } from '../context/AuthContext';
 import KerangkaAuth, { Bidang, BidangSandi } from '../components/KerangkaAuth';
+import { api } from '../api/client';
 
 /** Halaman masuk — REQ-4.1.3. */
 export default function Masuk() {
@@ -12,10 +13,29 @@ export default function Masuk() {
   const [formulir, setFormulir] = useState({ email: '', password: '' });
   const [galat, setGalat] = useState(null);
   const [mengirim, setMengirim] = useState(false);
+  const [belumVerifikasi, setBelumVerifikasi] = useState(false);
+  const [mengirimUlang, setMengirimUlang] = useState(false);
+  const [pesanKirimUlang, setPesanKirimUlang] = useState(null);
+
+  async function kirimUlangVerifikasi() {
+    if (mengirimUlang) return;
+    setMengirimUlang(true);
+    try {
+      await api.auth.kirimUlangVerifikasi(formulir.email);
+      setGalat(null);
+      setPesanKirimUlang('Jika akun belum terverifikasi, email verifikasi baru sudah dikirim.');
+    } catch (err) {
+      setGalat(err.message);
+    } finally {
+      setMengirimUlang(false);
+    }
+  }
 
   async function kirim(e) {
     e.preventDefault();
     setGalat(null);
+    setBelumVerifikasi(false);
+    setPesanKirimUlang(null);
     setMengirim(true);
 
     try {
@@ -25,6 +45,7 @@ export default function Masuk() {
       navigate(tujuan, { replace: true });
     } catch (err) {
       setGalat(err.message);
+      setBelumVerifikasi(err.code === 'AKUN_BELUM_VERIFIKASI');
     } finally {
       setMengirim(false);
     }
@@ -71,6 +92,14 @@ export default function Masuk() {
           <p className="pesan-galat" role="alert">
             {galat}
           </p>
+        )}
+
+        {pesanKirimUlang && <p className="pesan-sukses" role="status">{pesanKirimUlang}</p>}
+
+        {belumVerifikasi && !pesanKirimUlang && (
+          <button type="button" className="tombol-sekunder tombol-lebar" onClick={kirimUlangVerifikasi} disabled={mengirimUlang}>
+            {mengirimUlang ? 'Mengirim…' : 'Kirim ulang email verifikasi'}
+          </button>
         )}
 
         <button type="submit" className="tombol-utama tombol-besar tombol-lebar auth-tombol" disabled={mengirim}>

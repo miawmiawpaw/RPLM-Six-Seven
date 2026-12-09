@@ -39,6 +39,10 @@ const verifikasiEmail = z.object({
   token: z.string({ required_error: 'Token verifikasi wajib diisi.' }).min(10, 'Token tidak valid.'),
 });
 
+const kirimUlangVerifikasi = z.object({
+  email: z.string({ required_error: 'Email wajib diisi.' }).trim().toLowerCase().email('Format email tidak valid.'),
+});
+
 const lupaKataSandi = z.object({
   email: z.string({ required_error: 'Email wajib diisi.' }).trim().toLowerCase().email('Format email tidak valid.'),
 });
@@ -71,6 +75,7 @@ module.exports = {
   skemaDaftar: daftar,
   skemaMasuk: masuk,
   skemaVerifikasiEmail: verifikasiEmail,
+  skemaKirimUlangVerifikasi: kirimUlangVerifikasi,
   skemaLupaKataSandi: lupaKataSandi,
   skemaAturUlangKataSandi: aturUlangKataSandi,
   skemaPerbaruiProfil: perbaruiProfil,

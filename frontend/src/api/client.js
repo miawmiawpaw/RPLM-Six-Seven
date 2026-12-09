@@ -203,6 +203,7 @@ export const api = {
     daftar: (data) => panggil('/auth/register', { metode: 'POST', body: data, tanpaToken: true }),
     masuk: (data) => panggil('/auth/login', { metode: 'POST', body: data, tanpaToken: true }),
     verifikasiEmail: (token) => panggil('/auth/verify-email', { metode: 'POST', body: { token }, tanpaToken: true }),
+    kirimUlangVerifikasi: (email) => panggil('/auth/resend-verification', { metode: 'POST', body: { email }, tanpaToken: true }),
     lupaKataSandi: (email) => panggil('/auth/forgot-password', { metode: 'POST', body: { email }, tanpaToken: true }),
     aturUlangKataSandi: (data) => panggil('/auth/reset-password', { metode: 'POST', body: data, tanpaToken: true }),
     keluar: () => panggil('/auth/logout', { metode: 'POST' }),

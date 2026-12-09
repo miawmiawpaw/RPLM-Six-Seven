@@ -12,7 +12,17 @@ const skema = require('./auth.schema');
  */
 
 const express = require('express');
+const rateLimit = require('express-rate-limit');
 const router = express.Router();
+
+/** Tiap permintaan kirim ulang mengirim email, jadi batasnya lebih ketat dari limiter /api/auth. */
+const limiterKirimUlang = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { status: 'error', code: 'TERLALU_BANYAK_PERMINTAAN', message: 'Terlalu banyak permintaan kirim ulang. Coba lagi dalam 15 menit.' },
+});
 
 /** POST /api/auth/register — REQ-4.1.1 */
 router.post(
@@ -37,6 +47,21 @@ router.post(
     res.json({
       status: 'sukses',
       message: hasil.sudahVerifikasi ? 'Akun sudah terverifikasi.' : 'Email berhasil diverifikasi.',
+      data: hasil,
+    });
+  })
+);
+
+/** POST /api/auth/resend-verification — REQ-4.1.2: kirim ulang tautan verifikasi */
+router.post(
+  '/resend-verification',
+  limiterKirimUlang,
+  validate(skema.skemaKirimUlangVerifikasi),
+  asyncHandler(async (req, res) => {
+    const hasil = await service.kirimUlangVerifikasi(req.body.email);
+    res.json({
+      status: 'sukses',
+      message: 'Jika akun belum terverifikasi, email verifikasi baru sudah dikirim.',
       data: hasil,
     });
   })
