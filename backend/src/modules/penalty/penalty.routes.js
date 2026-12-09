@@ -23,6 +23,14 @@ const skemaLunas = z.object({
   catatan: z.string().trim().max(300).nullable().optional(),
 });
 
+const skemaSesuaikan = z.object({
+  nominal: z.coerce.number().min(0, 'Nominal tidak boleh negatif.'),
+  alasan: z.string({ required_error: 'Alasan penyesuaian wajib diisi.' })
+    .trim()
+    .min(1, 'Alasan penyesuaian wajib diisi.')
+    .max(500),
+});
+
 /** GET /api/penalty/rates — REQ-4.7.3 (admin & petugas boleh melihat) */
 router.get(
   '/rates',
@@ -111,6 +119,29 @@ router.patch(
       catatan: req.body.catatan,
     });
     res.json({ status: 'sukses', message: 'Denda ditandai lunas.', data: { denda } });
+  })
+);
+
+/**
+ * PATCH /api/penalty/:penaltyId/adjust — REQ-4.7.5.
+ * Hanya ADMIN; nominal 0 berarti denda dibebaskan. Alasan wajib (jejak audit).
+ */
+router.patch(
+  '/:penaltyId/adjust',
+  authorize(PERAN.ADMIN),
+  validate(skemaSesuaikan),
+  asyncHandler(async (req, res) => {
+    const denda = await service.sesuaikanDenda({
+      penaltyId: req.params.penaltyId,
+      nominal: req.body.nominal,
+      alasan: req.body.alasan,
+      aktorId: req.user.id,
+    });
+    res.json({
+      status: 'sukses',
+      message: denda.nominal === 0 ? 'Denda dibebaskan.' : 'Denda disesuaikan.',
+      data: { denda },
+    });
   })
 );
 

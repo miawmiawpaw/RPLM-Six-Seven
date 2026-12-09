@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api/client';
 import Rangka from '../../components/Rangka';
+import { Bidang } from '../../components/KerangkaAuth';
 import { rupiah, tanggal, labelStatus, kelasStatus } from '../../utils/format';
 
 /**
- * Manajemen denda — REQ-4.7.1 .. REQ-4.7.4.
+ * Manajemen denda — REQ-4.7.1 .. REQ-4.7.5 (penyesuaian/pembebasan denda oleh admin).
  *
  * Halaman ini mengelola dua hal yang berbeda dan sengaja dipisah:
  *   1. TARIF — besaran denda per jam/hari dan ganti rugi bawaan. Mengubah tarif
@@ -54,6 +55,8 @@ function BagianPelunasan() {
   const [galat, setGalat] = useState(null);
   const [pesan, setPesan] = useState(null);
   const [sedangProses, setSedangProses] = useState(null);
+  // Formulir penyesuaian yang sedang terbuka: { penaltyId, nominal, alasan } — REQ-4.7.5.
+  const [sesuai, setSesuai] = useState(null);
 
   const muat = useCallback(async () => {
     setMemuat(true);
@@ -85,6 +88,32 @@ function BagianPelunasan() {
     try {
       await api.denda.lunaskan(penaltyId);
       setPesan({ jenis: 'sukses', teks: 'Denda ditandai lunas.' });
+      await muat();
+    } catch (err) {
+      setPesan({ jenis: 'galat', teks: err.message });
+    } finally {
+      setSedangProses(null);
+    }
+  }
+
+  async function simpanPenyesuaian(e, bebaskan = false) {
+    e.preventDefault();
+    const alasan = sesuai.alasan.trim();
+    if (!alasan) {
+      setPesan({ jenis: 'galat', teks: 'Alasan penyesuaian wajib diisi.' });
+      return;
+    }
+    const nominal = bebaskan ? 0 : Number(sesuai.nominal);
+
+    setSedangProses(sesuai.penaltyId);
+    setPesan(null);
+    try {
+      await api.denda.sesuaikan(sesuai.penaltyId, { nominal, alasan });
+      setPesan({
+        jenis: 'sukses',
+        teks: nominal === 0 ? 'Denda dibebaskan.' : `Denda disesuaikan menjadi ${rupiah(nominal)}.`,
+      });
+      setSesuai(null);
       await muat();
     } catch (err) {
       setPesan({ jenis: 'galat', teks: err.message });
@@ -175,7 +204,8 @@ function BagianPelunasan() {
               </thead>
               <tbody>
                 {(p.denda || []).map((d) => (
-                  <tr key={d.penalty_id}>
+                  <Fragment key={d.penalty_id}>
+                  <tr>
                     <td>{d.tipe === 'DENDA_KETERLAMBATAN' ? 'Denda keterlambatan' : 'Ganti rugi'}</td>
                     <td>
                       {d.tipe === 'DENDA_KETERLAMBATAN'
@@ -199,19 +229,79 @@ function BagianPelunasan() {
                     </td>
                     <td>
                       {d.status_pelunasan === 'BELUM_LUNAS' ? (
-                        <button
-                          type="button"
-                          className="tombol-kecil"
-                          disabled={sedangProses === d.penalty_id}
-                          onClick={() => lunaskan(d.penalty_id, d.nominal)}
-                        >
-                          {sedangProses === d.penalty_id ? '…' : 'Tandai lunas'}
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            className="tombol-kecil"
+                            disabled={sedangProses === d.penalty_id}
+                            onClick={() => lunaskan(d.penalty_id, d.nominal)}
+                          >
+                            {sedangProses === d.penalty_id ? '…' : 'Tandai lunas'}
+                          </button>{' '}
+                          <button
+                            type="button"
+                            className="tombol-kecil"
+                            aria-expanded={sesuai?.penaltyId === d.penalty_id}
+                            onClick={() =>
+                              setSesuai(
+                                sesuai?.penaltyId === d.penalty_id
+                                  ? null
+                                  : { penaltyId: d.penalty_id, nominal: String(d.nominal), alasan: '' }
+                              )
+                            }
+                          >
+                            Sesuaikan
+                          </button>
+                        </>
                       ) : (
                         <span className="catatan-kecil">Selesai</span>
                       )}
                     </td>
                   </tr>
+                  {sesuai?.penaltyId === d.penalty_id && (
+                    <tr>
+                      <td colSpan={5}>
+                        <form className="formulir" onSubmit={(e) => simpanPenyesuaian(e)}>
+                          <Bidang label="Nominal baru (Rp)">
+                            <input
+                              type="number"
+                              min="0"
+                              step="500"
+                              value={sesuai.nominal}
+                              onChange={(e) => setSesuai({ ...sesuai, nominal: e.target.value })}
+                              required
+                            />
+                          </Bidang>
+                          <Bidang label="Alasan penyesuaian (wajib, tercatat di log audit)">
+                            <textarea
+                              rows={2}
+                              maxLength={500}
+                              value={sesuai.alasan}
+                              onChange={(e) => setSesuai({ ...sesuai, alasan: e.target.value })}
+                              required
+                            />
+                          </Bidang>
+                          <div>
+                            <button type="submit" className="tombol-utama" disabled={sedangProses === d.penalty_id}>
+                              {sedangProses === d.penalty_id ? 'Menyimpan…' : 'Simpan penyesuaian'}
+                            </button>{' '}
+                            <button
+                              type="button"
+                              className="tombol-sekunder"
+                              disabled={sedangProses === d.penalty_id}
+                              onClick={(e) => simpanPenyesuaian(e, true)}
+                            >
+                              Bebaskan denda
+                            </button>{' '}
+                            <button type="button" className="tombol-sekunder" onClick={() => setSesuai(null)}>
+                              Batal
+                            </button>
+                          </div>
+                        </form>
+                      </td>
+                    </tr>
+                  )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

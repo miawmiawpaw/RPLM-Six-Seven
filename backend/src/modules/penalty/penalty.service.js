@@ -2,6 +2,7 @@ const db = require('../../config/database');
 const { STATUS_PESANAN } = require('../../constants');
 const { NotFoundError, ConflictError } = require('../../utils/errors');
 const { catatAudit, AKSI_AUDIT } = require('../../middleware/auditLogger');
+const { bulatkanRupiah } = require('../../utils/helpers');
 
 /**
  * Modul denda & ganti rugi — REQ-4.7.1 s.d. REQ-4.7.6.
@@ -86,8 +87,60 @@ function formatDenda(d) {
     durasi_terlambat_menit: d.durasi_terlambat_menit,
     nominal: Number(d.nominal),
     status_pelunasan: d.status_pelunasan,
+    alasan_penyesuaian: d.alasan_penyesuaian || null,
+    disesuaikan_oleh: d.disesuaikan_oleh ? String(d.disesuaikan_oleh) : null,
     created_at: d.created_at,
   };
+}
+
+/**
+ * Sesuaikan atau bebaskan denda — REQ-4.7.5 (khusus ADMIN).
+ *
+ * Penanda "denda disesuaikan" adalah kolom `disesuaikan_oleh` + `alasan_penyesuaian`
+ * dan entri audit DENDA_DISESUAIKAN (enum status_pelunasan hanya BELUM_LUNAS/LUNAS).
+ * Nominal 0 = dibebaskan: denda langsung dianggap LUNAS karena tidak ada yang ditagih.
+ * Selisih nominal diterapkan ke total pesanan agar total_biaya_tambahan tetap = jumlah denda.
+ */
+async function sesuaikanDenda({ penaltyId, nominal, alasan, aktorId }) {
+  return db.transaction(async (trx) => {
+    const denda = await trx('Penalty').where({ penalty_id: penaltyId }).forUpdate().first();
+    if (!denda) throw new NotFoundError('Denda tidak ditemukan.');
+    if (denda.status_pelunasan === 'LUNAS') {
+      throw new ConflictError('Denda yang sudah lunas tidak dapat disesuaikan.', 'SUDAH_LUNAS');
+    }
+
+    const nominalBaru = bulatkanRupiah(nominal);
+    const selisih = nominalBaru - Number(denda.nominal);
+    const pesanan = await trx('Order').where({ order_id: denda.order_id }).forUpdate().first();
+
+    await trx('Penalty').where({ penalty_id: penaltyId }).update({
+      nominal: nominalBaru,
+      alasan_penyesuaian: alasan,
+      disesuaikan_oleh: aktorId,
+      status_pelunasan: nominalBaru === 0 ? 'LUNAS' : 'BELUM_LUNAS',
+      updated_at: trx.fn.now(),
+    });
+
+    await trx('Order').where({ order_id: denda.order_id }).update({
+      total_biaya_tambahan: bulatkanRupiah(Number(pesanan.total_biaya_tambahan) + selisih),
+      total_akhir: bulatkanRupiah(Number(pesanan.total_akhir) + selisih),
+      updated_at: trx.fn.now(),
+    });
+
+    await catatAudit({
+      trx,
+      aksi: AKSI_AUDIT.DENDA_DISESUAIKAN,
+      entity: 'Penalty',
+      entityId: penaltyId,
+      aktorId,
+      sebelum: { nominal: Number(denda.nominal), status_pelunasan: denda.status_pelunasan },
+      sesudah: { nominal: nominalBaru, status_pelunasan: nominalBaru === 0 ? 'LUNAS' : 'BELUM_LUNAS' },
+      keterangan: alasan,
+    });
+
+    const diperbarui = await trx('Penalty').where({ penalty_id: penaltyId }).first();
+    return formatDenda(diperbarui);
+  });
 }
 
 /**
@@ -99,7 +152,7 @@ function formatDenda(d) {
  */
 async function lunaskanDenda({ penaltyId, aktorId, catatan }) {
   return db.transaction(async (trx) => {
-    const denda = await trx('Penalty').where({ penalty_id: penaltyId }).first();
+    const denda = await trx('Penalty').where({ penalty_id: penaltyId }).forUpdate().first();
     if (!denda) throw new NotFoundError('Denda tidak ditemukan.');
 
     if (denda.status_pelunasan === 'LUNAS') {
@@ -214,7 +267,7 @@ async function selesaikanPesanan({ orderId, aktorId, paksa = false }) {
   const orderService = require('../order/order.service');
 
   return db.transaction(async (trx) => {
-    const pesanan = await trx('Order').where({ order_id: orderId }).first();
+    const pesanan = await trx('Order').where({ order_id: orderId }).forUpdate().first();
     if (!pesanan) throw new NotFoundError('Pesanan tidak ditemukan.');
 
     if (pesanan.status !== STATUS_PESANAN.DIKEMBALIKAN) {
@@ -247,6 +300,7 @@ module.exports = {
   simpanTarif,
   dendaPesanan,
   lunaskanDenda,
+  sesuaikanDenda,
   ringkasanDenda,
   daftarPesananBerDenda,
   selesaikanPesanan,

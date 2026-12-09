@@ -6,6 +6,7 @@ const { asyncHandler } = require('../../utils/helpers');
 const { validate } = require('../../middleware/validate');
 const { authenticate, authorize } = require('../../middleware/auth');
 const { PERAN, KONDISI_ALAT } = require('../../constants');
+const { ForbiddenError } = require('../../utils/errors');
 
 const router = express.Router();
 
@@ -69,6 +70,11 @@ router.post(
   '/:orderId/return',
   validate(skemaPengembalian),
   asyncHandler(async (req, res) => {
+    // Hanya admin yang boleh mengisi waktu kembali manual; petugas selalu memakai
+    // waktu server agar keterlambatan tidak bisa dimundurkan.
+    if (req.body.waktu_kembali && req.user.peran !== PERAN.ADMIN) {
+      throw new ForbiddenError('Hanya admin yang dapat mengisi waktu pengembalian secara manual.');
+    }
     const hasil = await service.catatPengembalian({
       orderId: req.params.orderId,
       petugasId: req.user.id,

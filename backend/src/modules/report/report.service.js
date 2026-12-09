@@ -2,6 +2,15 @@ const db = require('../../config/database');
 const { STATUS_PESANAN } = require('../../constants');
 const { formatTanggal } = require('../../utils/helpers');
 
+/** Pesanan yang sudah dibayar (DIBAYAR dan sesudahnya) — hanya ini yang dihitung pendapatan. */
+const STATUS_TERBAYAR = [
+  STATUS_PESANAN.DIBAYAR,
+  STATUS_PESANAN.DISIAPKAN,
+  STATUS_PESANAN.SEDANG_DISEWA,
+  STATUS_PESANAN.DIKEMBALIKAN,
+  STATUS_PESANAN.SELESAI,
+];
+
 /**
  * Modul laporan — REQ-4.6.1 s.d. REQ-4.6.5.
  * Seluruh fungsi di sini READ-ONLY terhadap data operasional; tidak ada penulisan
@@ -28,12 +37,12 @@ async function laporanPenyewaan({ dari, sampai }) {
 
   const [totalPendapatan] = await db('Order')
     .whereBetween('tanggal_mulai', [dariFmt, sampaiFmt])
-    .whereIn('status', [STATUS_PESANAN.DIBAYAR, STATUS_PESANAN.DISIAPKAN, STATUS_PESANAN.SEDANG_DISEWA, STATUS_PESANAN.DIKEMBALIKAN, STATUS_PESANAN.SELESAI])
+    .whereIn('status', STATUS_TERBAYAR)
     .sum({ n: 'total_akhir' });
 
   const perHari = await db('Order')
     .whereBetween('tanggal_mulai', [dariFmt, sampaiFmt])
-    .whereIn('status', [STATUS_PESANAN.DIBAYAR, STATUS_PESANAN.DISIAPKAN, STATUS_PESANAN.SEDANG_DISEWA, STATUS_PESANAN.DIKEMBALIKAN, STATUS_PESANAN.SELESAI])
+    .whereIn('status', STATUS_TERBAYAR)
     .groupBy('tanggal_mulai')
     .select('tanggal_mulai')
     .count({ jumlah_pesanan: 'order_id' })
@@ -93,23 +102,30 @@ async function laporanPemanfaatan({ dari, sampai }) {
   const dariFmt = formatTanggal(dari);
   const sampaiFmt = formatTanggal(sampai);
 
+  // Reservasi AKTIF (sedang berjalan) dan TERPAKAI (sudah kembali) dari pesanan yang
+  // sudah dibayar. Bobot = unit x jumlah hari yang beririsan dengan periode (inklusif).
   const baris = await db('StockReservation')
     .join('Item', 'Item.item_id', 'StockReservation.item_id')
+    .join('Order', 'Order.order_id', 'StockReservation.order_id')
     .where('StockReservation.tanggal_mulai', '<=', sampaiFmt)
     .where('StockReservation.tanggal_selesai', '>=', dariFmt)
-    .whereIn('StockReservation.status', ['DIBAYAR', 'DISIAPKAN', 'SEDANG_DISEWA', 'DIKEMBALIKAN', 'SELESAI', 'TERPAKAI'])
+    .whereIn('StockReservation.status', ['AKTIF', 'TERPAKAI'])
+    .whereIn('Order.status', STATUS_TERBAYAR)
     .groupBy('Item.item_id', 'Item.nama', 'Item.kode_barang', 'Item.stok_fisik')
     .select('Item.item_id', 'Item.nama', 'Item.kode_barang', 'Item.stok_fisik')
     .count({ jumlah_sewa: 'StockReservation.reservation_id' })
-    .sum({ total_unit: 'StockReservation.kuantitas' })
+    .select(db.raw(
+      'SUM(StockReservation.kuantitas * (DATEDIFF(LEAST(StockReservation.tanggal_selesai, ?), GREATEST(StockReservation.tanggal_mulai, ?)) + 1)) as total_unit',
+      [sampaiFmt, dariFmt]
+    ))
     .orderBy('jumlah_sewa', 'desc');
 
-  // Pendapatan per alat: dihitung dari OrderItem pada pesanan yang tidak
-  // dibatalkan, dibatasi ke periode yang sama dengan tabel pemanfaatan.
+  // Pendapatan per alat: dihitung dari OrderItem pada pesanan yang sudah dibayar,
+  // dibatasi ke periode yang sama dengan tabel pemanfaatan.
   const pendapatanBaris = await db('OrderItem')
     .join('Order', 'Order.order_id', 'OrderItem.order_id')
     .where('OrderItem.tipe', 'ITEM')
-    .whereNot('Order.status', STATUS_PESANAN.DIBATALKAN)
+    .whereIn('Order.status', STATUS_TERBAYAR)
     .whereBetween('Order.created_at', [`${dariFmt} 00:00:00`, `${sampaiFmt} 23:59:59`])
     .groupBy('OrderItem.item_id')
     .select('OrderItem.item_id')
@@ -170,12 +186,13 @@ async function laporanPendapatan({ dari, sampai }) {
 
   const [sewa] = await db('Order')
     .whereBetween('created_at', [`${dariFmt} 00:00:00`, `${sampaiFmt} 23:59:59`])
-    .whereNotIn('status', [STATUS_PESANAN.DIBATALKAN])
+    .whereIn('status', STATUS_TERBAYAR)
     .sum({ total_sewa: 'total_sewa', total_tambahan: 'total_biaya_tambahan' });
 
   const denda = await db('Penalty')
     .join('Order', 'Order.order_id', 'Penalty.order_id')
     .whereBetween('Order.created_at', [`${dariFmt} 00:00:00`, `${sampaiFmt} 23:59:59`])
+    .whereIn('Order.status', STATUS_TERBAYAR)
     .groupBy('Penalty.tipe')
     .select('Penalty.tipe')
     .sum({ nominal: 'Penalty.nominal' })
@@ -189,15 +206,17 @@ async function laporanPendapatan({ dari, sampai }) {
   // pesanan dibuat. Digabung di JS agar satu tanggal tetap satu baris.
   const sewaPerHari = await db('Order')
     .whereBetween('created_at', [`${dariFmt} 00:00:00`, `${sampaiFmt} 23:59:59`])
-    .whereNotIn('status', [STATUS_PESANAN.DIBATALKAN])
+    .whereIn('status', STATUS_TERBAYAR)
     .groupByRaw('DATE(created_at)')
     .select(db.raw('DATE(created_at) as tanggal'))
     .count({ jumlah_transaksi: 'order_id' })
-    .sum({ nilai_sewa: 'total_akhir' });
+    // total_sewa, bukan total_akhir: denda sudah dihitung terpisah di nilai_denda.
+    .sum({ nilai_sewa: 'total_sewa' });
 
   const dendaPerHari = await db('Penalty')
     .join('Order', 'Order.order_id', 'Penalty.order_id')
     .whereBetween('Order.created_at', [`${dariFmt} 00:00:00`, `${sampaiFmt} 23:59:59`])
+    .whereIn('Order.status', STATUS_TERBAYAR)
     .groupByRaw('DATE(Order.created_at)')
     .select(db.raw('DATE(Order.created_at) as tanggal'))
     .sum({ nilai_denda: 'Penalty.nominal' });
@@ -233,7 +252,8 @@ async function laporanPendapatan({ dari, sampai }) {
     biaya_tambahan: totalTambahan,
     total_pendapatan: totalSewa,
     total_denda: totalDenda,
-    total_keseluruhan: totalSewa + totalTambahan + totalDenda,
+    // total_biaya_tambahan pesanan = jumlah Penalty-nya; denda cukup dihitung sekali.
+    total_keseluruhan: totalSewa + totalDenda,
     rincian,
     rincian_denda: denda.map((d) => ({
       tipe: d.tipe,
@@ -310,7 +330,7 @@ async function ringkasanDashboard() {
     db('Order').where({ status: STATUS_PESANAN.MENUNGGU_PEMBAYARAN }).count({ n: 'order_id' }),
     db('Order')
       .whereRaw("DATE_FORMAT(created_at, '%Y-%m') = DATE_FORMAT(?, '%Y-%m')", [hariIni])
-      .whereNotIn('status', [STATUS_PESANAN.DIBATALKAN, STATUS_PESANAN.GAGAL_KEDALUWARSA])
+      .whereIn('status', STATUS_TERBAYAR)
       .sum({ n: 'total_akhir' }),
     db('Item').where('is_aktif', true).count({ n: 'item_id' }),
     db('Penalty').where({ status_pelunasan: 'BELUM_LUNAS' }).sum({ n: 'nominal' }),

@@ -1029,6 +1029,8 @@ function formatDenda(d) {
     durasi_terlambat_menit: d.durasi_terlambat_menit,
     nominal: Number(d.nominal),
     status_pelunasan: d.status_pelunasan,
+    alasan_penyesuaian: d.alasan_penyesuaian || null,
+    disesuaikan_oleh: d.disesuaikan_oleh || null,
     created_at: d.created_at,
   };
 }
@@ -1115,6 +1117,26 @@ function dendaDaftar(kueri) {
 
   hasil.sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1));
   return sukses(hasil);
+}
+
+function dendaSesuaikan(penaltyId, body = {}) {
+  const alasan = String(body.alasan || '').trim();
+  const nominal = Number(body.nominal);
+  if (!alasan || !Number.isFinite(nominal) || nominal < 0) {
+    return galat('VALIDASI_GAGAL', 'Nominal dan alasan penyesuaian wajib diisi.', 400);
+  }
+  for (const p of db.pesanan) {
+    const d = p.denda.find((x) => x.penalty_id === String(penaltyId));
+    if (!d) continue;
+    if (d.status_pelunasan === 'LUNAS') return galat('SUDAH_LUNAS', 'Denda yang sudah lunas tidak dapat disesuaikan.', 409);
+    const baru = Math.round(nominal);
+    const selisih = baru - Number(d.nominal);
+    Object.assign(d, { nominal: baru, alasan_penyesuaian: alasan, disesuaikan_oleh: '1', status_pelunasan: baru === 0 ? 'LUNAS' : 'BELUM_LUNAS' });
+    p.total_biaya_tambahan = Number(p.total_biaya_tambahan) + selisih;
+    p.total_akhir = Number(p.total_akhir) + selisih;
+    return sukses({ denda: formatDenda(d) }, { message: baru === 0 ? 'Denda dibebaskan.' : 'Denda disesuaikan.' });
+  }
+  return galat('TIDAK_DITEMUKAN', 'Denda tidak ditemukan.', 404);
 }
 
 function dendaLunaskan(penaltyId) {
@@ -1488,6 +1510,7 @@ const rute = [
   ['GET', /^\/penalty\/orders$/, (m, q) => dendaDaftar(q)],
   ['GET', /^\/penalty\/order\/([^/]+)$/, (m) => dendaPesanan(m[1])],
   ['POST', /^\/penalty\/order\/([^/]+)\/complete$/, (m, q) => dendaSelesaikan(m[1], q)],
+  ['PATCH', /^\/penalty\/([^/]+)\/adjust$/, (m, q, body) => dendaSesuaikan(m[1], body)],
   ['PATCH', /^\/penalty\/([^/]+)\/pay$/, (m) => dendaLunaskan(m[1])],
 
   // Laporan

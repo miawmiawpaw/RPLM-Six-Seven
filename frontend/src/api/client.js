@@ -265,6 +265,7 @@ export const api = {
     ringkasan: () => panggil('/penalty/summary'),
     daftar: (kueri = {}) => panggil(`/penalty/orders${kueriString(kueri)}`),
     pesanan: (orderId) => panggil(`/penalty/order/${orderId}`),
+    sesuaikan: (penaltyId, data) => panggil(`/penalty/${penaltyId}/adjust`, { metode: 'PATCH', body: data }),
     lunaskan: (penaltyId, catatan) =>
       panggil(`/penalty/${penaltyId}/pay`, { metode: 'PATCH', body: { catatan } }),
     selesaikan: (orderId, paksa = false) =>

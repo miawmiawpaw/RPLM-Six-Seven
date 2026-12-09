@@ -1,7 +1,8 @@
 const db = require('../../config/database');
 const { STATUS_PESANAN, KONDISI_ALAT } = require('../../constants');
-const { NotFoundError, ConflictError } = require('../../utils/errors');
+const { NotFoundError, ConflictError, ValidationError } = require('../../utils/errors');
 const { catatAudit, AKSI_AUDIT } = require('../../middleware/auditLogger');
+const { bulatkanRupiah } = require('../../utils/helpers');
 const orderService = require('../order/order.service');
 
 /**
@@ -23,7 +24,7 @@ const orderService = require('../order/order.service');
  */
 async function catatSerahTerima({ orderId, petugasId, catatan, fotoUrl, items }) {
   return db.transaction(async (trx) => {
-    const pesanan = await trx('Order').where({ order_id: orderId }).first();
+    const pesanan = await trx('Order').where({ order_id: orderId }).forUpdate().first();
     if (!pesanan) throw new NotFoundError('Pesanan tidak ditemukan.');
 
     if (pesanan.status !== STATUS_PESANAN.DISIAPKAN) {
@@ -32,6 +33,8 @@ async function catatSerahTerima({ orderId, petugasId, catatan, fotoUrl, items })
         'STATUS_TIDAK_SESUAI'
       );
     }
+
+    await validasiChecklistTerhadapReservasi(trx, orderId, items);
 
     const [checklistId] = await trx('ChecklistRecord').insert({
       order_id: orderId,
@@ -77,41 +80,106 @@ async function catatSerahTerima({ orderId, petugasId, catatan, fotoUrl, items })
 }
 
 /**
- * Hitung denda keterlambatan — REQ-4.7.1.
+ * Hitung nominal denda keterlambatan dari tarif — REQ-4.7.1 (fungsi murni).
  *
- * Tarif diambil dari PenaltyRate: khusus per alat bila ada, jika tidak pakai default.
- * Bila tarif tidak ditemukan sama sekali, denda 0 dan dicatat — sistem tidak boleh
- * gagal total hanya karena admin belum mengatur tarif.
+ * Aturan (SRS tidak menetapkan urutan prioritas): bila kedua tarif ada, hari penuh
+ * dikenai tarif per hari dan sisa jam (dibulatkan ke atas) dikenai tarif per jam,
+ * dengan sisa jam tidak melebihi satu hari denda. Bila hanya satu tarif ada,
+ * seluruh keterlambatan dibulatkan ke atas pada satuan tarif tersebut.
  *
- * @param {import('knex').Knex|import('knex').Knex.Transaction} trx
- * @param {object} params
+ * @param {number} menitTerlambat
+ * @param {{ perJam: number|null, perHari: number|null }} tarif
  */
-async function hitungDendaKeterlambatan(trx, { itemId, menitTerlambat }) {
-  if (menitTerlambat <= 0) return { nominal: 0, tarif: null, satuan: null };
+function hitungNominalDenda(menitTerlambat, { perJam = null, perHari = null } = {}) {
+  if (menitTerlambat <= 0) return { nominal: 0, hari: 0, jam: 0 };
 
-  // Dahulukan tarif khusus alat, lalu tarif default.
-  let tarif = null;
-  if (itemId) {
-    tarif = await trx('PenaltyRate').where({ tipe: 'DENDA_PER_JAM', item_id: itemId }).first();
+  if (perJam != null && perHari != null) {
+    const hari = Math.floor(menitTerlambat / 1440);
+    const jam = Math.ceil((menitTerlambat % 1440) / 60);
+    const nominal = hari * perHari + Math.min(jam * perJam, perHari);
+    return { nominal: bulatkanRupiah(nominal), hari, jam };
   }
-  if (!tarif) {
-    tarif = await trx('PenaltyRate').where({ tipe: 'DENDA_PER_JAM', item_id: null }).first();
+  if (perHari != null) {
+    const hari = Math.ceil(menitTerlambat / 1440);
+    return { nominal: bulatkanRupiah(hari * perHari), hari, jam: 0 };
   }
-
-  if (!tarif) {
-    return { nominal: 0, tarif: null, satuan: null, catatan: 'Tarif denda belum diatur admin.' };
-  }
-
-  const nominalPerSatuan = Number(tarif.nominal);
-
-  if (tarif.tipe === 'DENDA_PER_JAM') {
+  if (perJam != null) {
     // Pembulatan ke atas: terlambat 61 menit dihitung 2 jam.
     const jam = Math.ceil(menitTerlambat / 60);
-    return { nominal: jam * nominalPerSatuan, tarif: nominalPerSatuan, satuan: 'jam', jam };
+    return { nominal: bulatkanRupiah(jam * perJam), hari: 0, jam };
   }
+  return { nominal: 0, hari: 0, jam: 0 };
+}
 
-  const hari = Math.ceil(menitTerlambat / 1440);
-  return { nominal: hari * nominalPerSatuan, tarif: nominalPerSatuan, satuan: 'hari', hari };
+/**
+ * Hitung denda keterlambatan sebuah pesanan — REQ-4.7.1.
+ *
+ * Tarif per alat dipakai bila ada, jika tidak tarif umum (item_id NULL). Denda tetap
+ * satu baris per pesanan; bila alat-alatnya punya tarif berbeda, dipakai tarif
+ * tertinggi agar pesanan tanpa tarif khusus tetap dihitung persis seperti tarif umum.
+ * Bila tarif tidak ditemukan sama sekali, denda 0 — sistem tidak boleh gagal total
+ * hanya karena admin belum mengatur tarif.
+ *
+ * @param {import('knex').Knex|import('knex').Knex.Transaction} trx
+ * @param {{ itemIds: Array<number|string>, menitTerlambat: number }} params
+ */
+async function hitungDendaKeterlambatan(trx, { itemIds = [], menitTerlambat }) {
+  if (menitTerlambat <= 0) return { nominal: 0 };
+
+  const daftarTarif = await trx('PenaltyRate')
+    .whereIn('tipe', ['DENDA_PER_JAM', 'DENDA_PER_HARI'])
+    .where((q) => {
+      q.whereNull('item_id');
+      if (itemIds.length > 0) q.orWhereIn('item_id', itemIds);
+    });
+
+  const tarifEfektif = (tipe) => {
+    const umum = daftarTarif.find((t) => t.tipe === tipe && t.item_id == null);
+    const kandidat = (itemIds.length > 0 ? itemIds : [null]).map((id) => {
+      const khusus = id == null ? null : daftarTarif.find((t) => t.tipe === tipe && String(t.item_id) === String(id));
+      return khusus || umum;
+    }).filter(Boolean).map((t) => Number(t.nominal));
+    return kandidat.length > 0 ? Math.max(...kandidat) : null;
+  };
+
+  const perJam = tarifEfektif('DENDA_PER_JAM');
+  const perHari = tarifEfektif('DENDA_PER_HARI');
+  if (perJam == null && perHari == null) {
+    return { nominal: 0, catatan: 'Tarif denda belum diatur admin.' };
+  }
+  return { ...hitungNominalDenda(menitTerlambat, { perJam, perHari }), perJam, perHari };
+}
+
+/**
+ * Pastikan setiap baris checklist mengacu ke alat yang benar-benar dipesan, dengan
+ * jumlah tidak melebihi yang direservasi — mencegah ganti rugi untuk alat yang tidak disewa.
+ *
+ * @returns {Promise<Map<string, number>>} item_id → kuantitas terreservasi
+ */
+async function validasiChecklistTerhadapReservasi(trx, orderId, items) {
+  const reservasi = await trx('StockReservation')
+    .where({ order_id: orderId, status: 'AKTIF' })
+    .groupBy('item_id')
+    .select('item_id')
+    .sum({ kuantitas: 'kuantitas' });
+  const dipesan = new Map(reservasi.map((r) => [String(r.item_id), Number(r.kuantitas)]));
+
+  const dicatat = new Map();
+  for (const i of items || []) {
+    const kunci = String(i.item_id);
+    if (!dipesan.has(kunci)) {
+      throw new ValidationError(`Alat #${kunci} tidak termasuk dalam pesanan ini.`);
+    }
+    dicatat.set(kunci, (dicatat.get(kunci) || 0) + Number(i.kuantitas || 1));
+  }
+  for (const [kunci, jumlah] of dicatat) {
+    if (jumlah > dipesan.get(kunci)) {
+      throw new ValidationError(
+        `Jumlah alat #${kunci} pada checklist (${jumlah}) melebihi jumlah yang dipesan (${dipesan.get(kunci)}).`
+      );
+    }
+  }
+  return dipesan;
 }
 
 /**
@@ -124,7 +192,7 @@ async function hitungDendaKeterlambatan(trx, { itemId, menitTerlambat }) {
  */
 async function catatPengembalian({ orderId, petugasId, catatan, fotoUrl, items, waktuKembali }) {
   return db.transaction(async (trx) => {
-    const pesanan = await trx('Order').where({ order_id: orderId }).first();
+    const pesanan = await trx('Order').where({ order_id: orderId }).forUpdate().first();
     if (!pesanan) throw new NotFoundError('Pesanan tidak ditemukan.');
 
     if (pesanan.status !== STATUS_PESANAN.SEDANG_DISEWA) {
@@ -134,7 +202,26 @@ async function catatPengembalian({ orderId, petugasId, catatan, fotoUrl, items, 
       );
     }
 
-    const waktuAktual = waktuKembali ? new Date(waktuKembali) : new Date();
+    // waktuKembali hanya diteruskan rute untuk ADMIN; petugas selalu memakai waktu server.
+    const waktuServer = new Date();
+    const waktuAktual = waktuKembali ? new Date(waktuKembali) : waktuServer;
+    if (waktuAktual > waktuServer) {
+      throw new ValidationError('Waktu pengembalian tidak boleh di masa depan.');
+    }
+    if (waktuKembali) {
+      await catatAudit({
+        trx,
+        aksi: AKSI_AUDIT.PENGEMBALIAN,
+        entity: 'Order',
+        entityId: orderId,
+        aktorId: petugasId,
+        sebelum: { waktu_server: waktuServer.toISOString() },
+        sesudah: { waktu_kembali: waktuAktual.toISOString() },
+        keterangan: 'Waktu pengembalian diisi manual oleh admin.',
+      });
+    }
+
+    const dipesan = await validasiChecklistTerhadapReservasi(trx, orderId, items);
 
     // ─── 1. Denda keterlambatan ──────────────────────────────────────────────
     // Tanggal selesai bersifat inklusif; keterlambatan dihitung dari akhir hari selesai.
@@ -144,7 +231,7 @@ async function catatPengembalian({ orderId, petugasId, catatan, fotoUrl, items, 
     let totalBiayaTambahan = 0;
 
     if (selisihMenit > 0) {
-      const denda = await hitungDendaKeterlambatan(trx, { itemId: null, menitTerlambat: selisihMenit });
+      const denda = await hitungDendaKeterlambatan(trx, { itemIds: [...dipesan.keys()], menitTerlambat: selisihMenit });
 
       if (denda.nominal > 0) {
         await trx('Penalty').insert({
@@ -192,15 +279,33 @@ async function catatPengembalian({ orderId, petugasId, catatan, fotoUrl, items, 
 
     // ─── 3. Ganti rugi + perbarui kondisi alat ───────────────────────────────
     for (const item of items || []) {
-      // REQ-4.5.4 — alat rusak berat atau hilang tidak dapat disewakan kembali
-      // sebelum admin mengubah statusnya (SRS §5.5).
+      // REQ-4.5.3 & SRS §5.5 — unit rusak berat / hilang tidak kembali ke stok sewa.
+      // Hanya unit terdampak yang dikurangi dari stok_fisik (bukan seluruh record alat);
+      // unit rusak berat yang selesai diperbaiki ditambahkan kembali oleh admin lewat inventaris.
+      // Rusak ringan tetap dapat disewakan: kondisinya cukup tercatat di checklist,
+      // dan status yang diatur admin tidak pernah ditimpa.
       if ([KONDISI_ALAT.RUSAK_BERAT, KONDISI_ALAT.HILANG].includes(item.kondisi)) {
-        await trx('Item')
-          .where({ item_id: item.item_id })
-          .update({
-            status_kondisi: item.kondisi === KONDISI_ALAT.HILANG ? 'HILANG' : 'RUSAK',
-            updated_at: trx.fn.now(),
-          });
+        const kuantitas = Number(item.kuantitas || 1);
+        const alat = await trx('Item').where({ item_id: item.item_id }).forUpdate().first();
+        const stokBaru = Math.max(0, alat.stok_fisik - kuantitas);
+        const perubahan = { stok_fisik: stokBaru, updated_at: trx.fn.now() };
+        // Seluruh record alat baru ditandai tidak tersedia bila tak tersisa unit,
+        // dan hanya bila statusnya belum diubah admin.
+        if (stokBaru === 0 && alat.status_kondisi === 'TERSEDIA') {
+          perubahan.status_kondisi = item.kondisi === KONDISI_ALAT.HILANG ? 'HILANG' : 'RUSAK';
+        }
+        await trx('Item').where({ item_id: item.item_id }).update(perubahan);
+
+        await catatAudit({
+          trx,
+          aksi: AKSI_AUDIT.INVENTARIS_KONDISI,
+          entity: 'Item',
+          entityId: item.item_id,
+          aktorId: petugasId,
+          sebelum: { stok_fisik: alat.stok_fisik, status_kondisi: alat.status_kondisi },
+          sesudah: { stok_fisik: stokBaru, status_kondisi: perubahan.status_kondisi || alat.status_kondisi },
+          keterangan: `${kuantitas} unit ${item.kondisi} saat pengembalian pesanan #${orderId}.`,
+        });
 
         // REQ-4.7.2 — biaya ganti rugi.
         const tarifGantiRugi = await trx('PenaltyRate')
@@ -212,7 +317,7 @@ async function catatPengembalian({ orderId, petugasId, catatan, fotoUrl, items, 
           });
 
         if (tarifGantiRugi) {
-          const nominal = Number(tarifGantiRugi.nominal) * Number(item.kuantitas || 1);
+          const nominal = bulatkanRupiah(Number(tarifGantiRugi.nominal) * kuantitas);
 
           await trx('Penalty').insert({
             order_id: orderId,
@@ -223,11 +328,6 @@ async function catatPengembalian({ orderId, petugasId, catatan, fotoUrl, items, 
           });
           totalBiayaTambahan += nominal;
         }
-      } else if (item.kondisi === KONDISI_ALAT.RUSAK_RINGAN) {
-        // Rusak ringan tetap dapat disewakan, tetapi kondisinya dicatat.
-        await trx('Item')
-          .where({ item_id: item.item_id })
-          .update({ status_kondisi: 'TERSEDIA', updated_at: trx.fn.now() });
       }
     }
 
@@ -360,6 +460,7 @@ module.exports = {
   catatSerahTerima,
   catatPengembalian,
   hitungDendaKeterlambatan,
+  hitungNominalDenda,
   daftarTugasPetugas,
   ambilChecklist,
 };
