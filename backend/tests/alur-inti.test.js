@@ -85,6 +85,43 @@ test('akun belum terverifikasi tidak bisa masuk walau kata sandi benar', async (
   await assert.rejects(() => authService.masuk({ email: 'belum@uji.test', password: 'Sandi#12345' }), { name: 'ForbiddenError' });
 });
 
+test('kirim ulang verifikasi: respons seragam, hanya akun BELUM_VERIFIKASI yang menerima email', async (t) => {
+  if (lewati(t)) return;
+  await buatPengguna('ulang@uji.test', { status: 'BELUM_VERIFIKASI' });
+
+  // Mailer tanpa token mencetak email secara sinkron; tangkap untuk mengambil tautannya.
+  const tercetak = [];
+  const log = console.log;
+  console.log = (...a) => tercetak.push(a.join(' '));
+  let jawaban;
+  try {
+    // Lewat service, bukan HTTP: limiter /api/auth (20/15 menit) sudah hampir habis dipakai tes lain.
+    jawaban = await Promise.all(
+      ['ulang@uji.test', 'admin@rentalcamping.test', 'tidak.ada@uji.test'].map((e) => authService.kirimUlangVerifikasi(e))
+    );
+  } finally {
+    console.log = log;
+  }
+
+  for (const j of jawaban) assert.deepEqual(j, jawaban[0], 'hasil tidak boleh membocorkan status akun');
+  const email = tercetak.filter((s) => s.startsWith('[EMAIL-DEV]'));
+  assert.equal(email.length, 1);
+  assert.ok(email[0].includes('ke=ulang@uji.test'));
+
+  const token = email[0].match(/token=(\S+)/)[1];
+  const hasil = await authService.verifikasiEmail(token);
+  assert.equal(hasil.pengguna.email_terverifikasi, true);
+});
+
+test('login akun belum terverifikasi memberi kode AKUN_BELUM_VERIFIKASI', async (t) => {
+  if (lewati(t)) return;
+  await buatPengguna('kode@uji.test', { status: 'BELUM_VERIFIKASI' });
+  await assert.rejects(
+    () => authService.masuk({ email: 'kode@uji.test', password: 'Sandi#12345' }),
+    { name: 'ForbiddenError', statusCode: 403, code: 'AKUN_BELUM_VERIFIKASI' }
+  );
+});
+
 test('akun terkunci setelah 5 kali gagal, bahkan dengan kata sandi benar', async (t) => {
   if (lewati(t)) return;
   await buatPengguna('kunci@uji.test');
