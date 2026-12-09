@@ -12,7 +12,9 @@ const { ForbiddenError } = require('../../../utils/errors');
  *                                         `status` salah satu SUKSES | PENDING | GAGAL | KEDALUWARSA.
  *                                         `kunci` unik per kejadian, dipakai untuk idempotensi.
  *                                         Lempar ForbiddenError bila tidak asli.
- *   buatTransaksi({ pesanan, user })      kembalikan { referensi, token, redirect_url }
+ *   buatTransaksi({ pesanan, user, batasPembayaran })
+ *                                         kembalikan { referensi, token, redirect_url }; transaksi gateway
+ *                                         wajib kedaluwarsa paling lambat pada batasPembayaran (Date).
  *
  * CATATAN signature Midtrans:
  *   Midtrans TIDAK memakai header X-Signature. Signature dihitung dari nilai field body:
@@ -98,8 +100,21 @@ function bacaNotifikasi({ rawBody }) {
   };
 }
 
+/**
+ * Masa berlaku Snap dihitung dari SEKARANG sampai batas_pembayaran pesanan, agar VA tidak
+ * dapat dibayar setelah scheduler menggagalkan pesanan. Dibulatkan ke bawah, minimal 1 menit.
+ * @param {Date} batasPembayaran
+ * @param {Date} [sekarang]
+ */
+function hitungKedaluwarsa(batasPembayaran, sekarang = new Date()) {
+  const durasi = Math.max(1, Math.floor((batasPembayaran.getTime() - sekarang.getTime()) / 60000));
+  // Format Midtrans: 'yyyy-MM-dd HH:mm:ss +0700' (WIB, tanpa DST).
+  const wib = new Date(sekarang.getTime() + 7 * 3600000).toISOString().slice(0, 19).replace('T', ' ');
+  return { start_time: `${wib} +0700`, unit: 'minute', duration: durasi };
+}
+
 /** Buat transaksi Snap lewat REST API (fetch bawaan Node 20+, tanpa SDK). */
-async function buatTransaksi({ pesanan, user }) {
+async function buatTransaksi({ pesanan, user, batasPembayaran }) {
   const basisUrl = config.midtrans.isProduction
     ? 'https://app.midtrans.com/snap/v1/transactions'
     : 'https://app.sandbox.midtrans.com/snap/v1/transactions';
@@ -114,7 +129,7 @@ async function buatTransaksi({ pesanan, user }) {
       email: user?.email,
       phone: user?.nomor_telepon,
     },
-    expiry: { unit: 'hours', duration: 24 },
+    expiry: hitungKedaluwarsa(batasPembayaran),
   };
 
   const otorisasi = Buffer.from(`${config.midtrans.serverKey}:`).toString('base64');
@@ -138,4 +153,4 @@ async function buatTransaksi({ pesanan, user }) {
   return { referensi: hasil.token, token: hasil.token, redirect_url: hasil.redirect_url };
 }
 
-module.exports = { nama, bacaNotifikasi, buatTransaksi, kunciIdempotensi, petakanStatus, verifikasiSignature };
+module.exports = { nama, bacaNotifikasi, buatTransaksi, hitungKedaluwarsa, kunciIdempotensi, petakanStatus, verifikasiSignature };

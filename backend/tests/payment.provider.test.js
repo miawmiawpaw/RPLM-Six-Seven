@@ -43,3 +43,19 @@ test('notifikasi dengan signature palsu ditolak', () => {
   palsu.signature_key = 'palsu';
   assert.throws(() => midtrans.bacaNotifikasi({ rawBody: Buffer.from(JSON.stringify(palsu)) }), { name: 'ForbiddenError' });
 });
+
+test('masa berlaku Snap berakhir di batas_pembayaran, bukan 24 jam dari sekarang', () => {
+  const sekarang = new Date('2026-12-09T03:00:30Z'); // 10:00:30 WIB
+  const batas = new Date('2026-12-09T05:30:00Z'); // 12:30:00 WIB
+  assert.deepEqual(midtrans.hitungKedaluwarsa(batas, sekarang), {
+    start_time: '2026-12-09 10:00:30 +0700',
+    unit: 'minute',
+    duration: 149, // dibulatkan ke bawah: tidak boleh melewati batas
+  });
+  assert.equal(midtrans.hitungKedaluwarsa(new Date(sekarang.getTime() + 20000), sekarang).duration, 1, 'minimal 1 menit');
+});
+
+test('batas_pembayaran dari DB (string WIB) dibaca sebagai +07:00', () => {
+  const { parseWaktuWib } = require('../src/modules/payment/payment.service');
+  assert.equal(parseWaktuWib('2026-12-09 12:30:00').toISOString(), '2026-12-09T05:30:00.000Z');
+});

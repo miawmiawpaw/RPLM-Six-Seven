@@ -1,6 +1,6 @@
 const db = require('../../config/database');
 const { STATUS_PESANAN } = require('../../constants');
-const { NotFoundError, ForbiddenError } = require('../../utils/errors');
+const { NotFoundError, ConflictError } = require('../../utils/errors');
 const { catatAudit, AKSI_AUDIT } = require('../../middleware/auditLogger');
 const orderService = require('../order/order.service');
 const { penyediaAktif } = require('./providers');
@@ -13,6 +13,11 @@ const notifikasi = require('../notification/notification.service');
  * status, panggilan API) ada di ./providers/<nama>.js. Penyedia aktif dipilih lewat
  * PAYMENT_PROVIDER (baku: Midtrans, ADR-11).
  */
+
+/** DATETIME dibaca sebagai string WIB tanpa zona (dateStrings + timezone +07:00 di config/database.js). */
+function parseWaktuWib(nilai) {
+  return nilai instanceof Date ? nilai : new Date(`${String(nilai).replace(' ', 'T')}+07:00`);
+}
 
 /**
  * Tangani notifikasi dari gateway — REQ-4.4.2, REQ-4.4.7.
@@ -30,12 +35,16 @@ async function tanganiNotifikasi({ rawBody, headers = {}, ip = null }) {
   // Melempar ForbiddenError bila notifikasi tidak asli.
   const notif = penyedia.bacaNotifikasi({ rawBody, headers });
 
-  const pesanan = await db('Order').where({ kode_pesanan: notif.kodePesanan }).first();
-  if (!pesanan) throw new NotFoundError(`Pesanan dengan kode ${notif.kodePesanan} tidak ditemukan.`);
-
   let baruDibayar = false;
+  let orderId = null;
 
   const hasil = await db.transaction(async (trx) => {
+    // ADR-10: kunci baris Order lebih dulu; seluruh keputusan di bawah memakai baris terkunci ini
+    // sehingga tidak berpacu dengan scheduler kedaluwarsa atau pembatalan pelanggan.
+    const pesanan = await trx('Order').where({ kode_pesanan: notif.kodePesanan }).forUpdate().first();
+    if (!pesanan) throw new NotFoundError(`Pesanan dengan kode ${notif.kodePesanan} tidak ditemukan.`);
+    orderId = pesanan.order_id;
+
     // ─── Idempotensi (FR-034) ────────────────────────────────────────────────
     const duplikat = (sudahAda) => ({
       status: 'diabaikan',
@@ -87,11 +96,30 @@ async function tanganiNotifikasi({ rawBody, headers = {}, ip = null }) {
       baruDibayar = true;
     }
 
-    // Pesanan kedaluwarsa di sisi gateway sekaligus membatalkannya di sisi kita.
+    // Uang masuk untuk pesanan yang sudah batal/kedaluwarsa (mis. VA dibayar setelah scheduler
+    // jalan). Payment tetap tercatat; admin harus mengembalikan dana secara manual.
     if (
-      notif.status === 'KEDALUWARSA' &&
-      [STATUS_PESANAN.MENUNGGU_PEMBAYARAN, STATUS_PESANAN.DIBAYAR].includes(pesanan.status)
+      notif.status === 'SUKSES' &&
+      [STATUS_PESANAN.GAGAL_KEDALUWARSA, STATUS_PESANAN.DIBATALKAN].includes(pesanan.status)
     ) {
+      await catatAudit({
+        trx,
+        aksi: AKSI_AUDIT.PEMBAYARAN_PERLU_REFUND,
+        entity: 'Order',
+        entityId: pesanan.order_id,
+        sesudah: { payment_id: String(paymentId), nominal: notif.nominal, status_pesanan: pesanan.status },
+        keterangan: `Pembayaran ${penyedia.nama} (${notif.idTransaksi}) diterima untuk pesanan ${pesanan.kode_pesanan} berstatus ${pesanan.status}. Perlu refund manual.`,
+        ip,
+      });
+      // shortcut: belum ada email ke admin (tidak ada alamat admin di config), cukup audit + log.
+      console.warn(
+        `[PEMBAYARAN] PERLU REFUND: pesanan ${pesanan.kode_pesanan} (${pesanan.status}) menerima pembayaran ${notif.nominal} via ${notif.idTransaksi}.`
+      );
+    }
+
+    // Pesanan kedaluwarsa di sisi gateway sekaligus membatalkannya di sisi kita — hanya bila
+    // belum dibayar. Notifikasi expire yang datang terlambat tidak boleh menggagalkan pesanan lunas.
+    if (notif.status === 'KEDALUWARSA' && pesanan.status === STATUS_PESANAN.MENUNGGU_PEMBAYARAN) {
       await orderService.ubahStatus({
         orderId: pesanan.order_id,
         statusBaru: STATUS_PESANAN.GAGAL_KEDALUWARSA,
@@ -107,7 +135,7 @@ async function tanganiNotifikasi({ rawBody, headers = {}, ip = null }) {
   // REQ-4.4.6 — di luar transaksi: email tidak boleh menahan atau membatalkan pencatatan pembayaran.
   if (baruDibayar) {
     await notifikasi
-      .konfirmasiPembayaran(pesanan.order_id)
+      .konfirmasiPembayaran(orderId)
       .catch((err) => console.error('[EMAIL] Konfirmasi pembayaran gagal:', err.message));
   }
   return hasil;
@@ -124,12 +152,19 @@ async function buatTransaksiPembayaran({ orderId, userId }) {
   const pesanan = await orderService.ambilPesanan(orderId, userId);
 
   if (pesanan.status !== STATUS_PESANAN.MENUNGGU_PEMBAYARAN) {
-    throw new ForbiddenError(`Pesanan berstatus ${pesanan.status} tidak dapat dibayar.`);
+    throw new ConflictError(`Pesanan berstatus ${pesanan.status} tidak dapat dibayar.`, 'PESANAN_TIDAK_DAPAT_DIBAYAR');
+  }
+  const batasPembayaran = parseWaktuWib(pesanan.batas_pembayaran);
+  if (!(batasPembayaran > new Date())) {
+    throw new ConflictError(
+      'Batas waktu pembayaran pesanan ini sudah lewat. Silakan buat pesanan baru.',
+      'BATAS_PEMBAYARAN_LEWAT'
+    );
   }
 
   const penyedia = penyediaAktif();
   const user = await db('User').where({ user_id: pesanan.user_id }).first();
-  const transaksi = await penyedia.buatTransaksi({ pesanan, user });
+  const transaksi = await penyedia.buatTransaksi({ pesanan, user, batasPembayaran });
 
   // Catat percobaan pembayaran supaya ada jejak meski webhook belum datang.
   await db('Payment').insert({
@@ -150,6 +185,7 @@ async function buatTransaksiPembayaran({ orderId, userId }) {
 }
 
 module.exports = {
+  parseWaktuWib,
   tanganiNotifikasi,
   buatTransaksiPembayaran,
 };

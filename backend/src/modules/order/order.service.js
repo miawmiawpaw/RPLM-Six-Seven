@@ -119,6 +119,10 @@ async function buatPesanan({ userId, barisKeranjang, tanggalMulai, tanggalSelesa
     throw new ConflictError('Tanggal mulai tidak boleh sebelum hari ini.', 'TANGGAL_MULAI_MASA_LALU');
   }
 
+  // READ COMMITTED (bukan bawaan REPEATABLE READ): di RR snapshot sudah terbentuk oleh bacaan
+  // BundleItem SEBELUM kunci Item didapat, sehingga SUM reservasi di langkah 3 tidak melihat
+  // reservasi yang di-commit pemegang kunci sebelumnya → paket bisa double-booking. Di RC
+  // tiap bacaan memakai data commit terbaru, tanpa gap lock seperti FOR SHARE (tanpa deadlock baru).
   return db.transaction(async (trx) => {
     // ─── Langkah 1: ekspansi bundle menjadi kebutuhan item satuan ─────────────
     const kebutuhan = await availability.ekspansiKebutuhan({ trx, barisKeranjang });
@@ -203,7 +207,7 @@ async function buatPesanan({ userId, barisKeranjang, tanggalMulai, tanggalSelesa
     });
 
     return ambilPesanan(orderId, userId, trx);
-  });
+  }, { isolationLevel: 'read committed' });
 }
 
 /**
@@ -288,9 +292,15 @@ async function riwayatPengguna(userId, { status = null, halaman = 1, batas = 10 
  * untuk kenyamanan, tetapi hanya service yang benar-benar MENOLAK transisi ilegal.
  */
 async function ubahStatus({ orderId, statusBaru, aktorId, keterangan = null, trx = db }) {
+  // FOR UPDATE hanya bermakna di dalam transaksi; pemanggil tanpa trx dibungkus di sini.
+  if (!trx.isTransaction) {
+    return db.transaction((t) => ubahStatus({ orderId, statusBaru, aktorId, keterangan, trx: t }));
+  }
+
   const { TRANSISI_PESANAN_SAH } = require('../../constants');
 
-  const pesanan = await trx('Order').where({ order_id: orderId }).first();
+  // ADR-10: kunci baris Order agar scheduler, webhook, dan pembatalan tidak saling menimpa.
+  const pesanan = await trx('Order').where({ order_id: orderId }).forUpdate().first();
   if (!pesanan) throw new NotFoundError('Pesanan tidak ditemukan.');
 
   const diizinkan = TRANSISI_PESANAN_SAH[pesanan.status] || [];
@@ -301,10 +311,13 @@ async function ubahStatus({ orderId, statusBaru, aktorId, keterangan = null, trx
     );
   }
 
-  await trx('Order').where({ order_id: orderId }).update({
-    status: statusBaru,
-    updated_at: trx.fn.now(),
-  });
+  // Bersyarat pada status yang dibaca: lapis kedua bila ada jalur yang lolos tanpa kunci.
+  const terubah = await trx('Order')
+    .where({ order_id: orderId, status: pesanan.status })
+    .update({ status: statusBaru, updated_at: trx.fn.now() });
+  if (terubah === 0) {
+    throw new ConflictError('Status pesanan berubah bersamaan. Muat ulang lalu coba lagi.', 'STATUS_BERUBAH');
+  }
 
   // Stok dilepas saat pesanan batal atau kedaluwarsa.
   if ([STATUS_PESANAN.DIBATALKAN, STATUS_PESANAN.GAGAL_KEDALUWARSA].includes(statusBaru)) {
@@ -330,7 +343,7 @@ async function ubahStatus({ orderId, statusBaru, aktorId, keterangan = null, trx
 /** Batalkan pesanan oleh pelanggan — hanya selama belum dibayar. */
 async function batalkanPesanan({ orderId, userId }) {
   return db.transaction(async (trx) => {
-    const pesanan = await trx('Order').where({ order_id: orderId }).first();
+    const pesanan = await trx('Order').where({ order_id: orderId }).forUpdate().first();
     if (!pesanan) throw new NotFoundError('Pesanan tidak ditemukan.');
 
     if (String(pesanan.user_id) !== String(userId)) {

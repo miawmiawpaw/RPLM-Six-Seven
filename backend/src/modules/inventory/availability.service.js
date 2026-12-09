@@ -92,6 +92,8 @@ async function hitungKetersediaan({ itemIds, tanggalMulai, tanggalSelesai, trx =
  * Dipakai di dalam transaksi checkout, SETELAH baris Item dikunci dengan FOR UPDATE
  * (ADR-10). Memanggil fungsi ini di luar transaksi hanya memberi gambaran sementara —
  * hasilnya bisa berubah sebelum pesanan tersimpan.
+ * Transaksi pemanggil harus READ COMMITTED (lihat buatPesanan): di REPEATABLE READ
+ * pembacaan biasa ini memakai snapshot lama dan tidak melihat reservasi terbaru.
  *
  * @param {object} params
  * @param {import('knex').Knex.Transaction} params.trx WAJIB transaksi
