@@ -89,6 +89,23 @@ export default function PesananAdmin() {
     }
   }
 
+  async function selesaikan(orderId) {
+    if (!window.confirm('Selesaikan pesanan ini? Status akan menjadi Selesai dan tidak dapat diubah lagi.')) return;
+
+    setSedangProses(orderId);
+    setPesan(null);
+    try {
+      await api.denda.selesaikan(orderId);
+      setPesan({ jenis: 'sukses', teks: 'Pesanan diselesaikan.' });
+      await muat();
+    } catch (err) {
+      // Pesan dari server sudah menyebut jumlah denda yang belum lunas; pelunasan ada di halaman Denda.
+      setPesan({ jenis: 'galat', teks: err.code === 'ADA_TUNGGAKAN' ? `${err.message} Lunasi di halaman Denda.` : err.message });
+    } finally {
+      setSedangProses(null);
+    }
+  }
+
   const halamanSekarang = Number(meta.halaman) || 1;
   const jumlahHalaman = Math.max(1, Math.ceil(meta.total / meta.batas));
 
@@ -194,6 +211,16 @@ export default function PesananAdmin() {
                       onClick={() => tandaiSiap(p.order_id)}
                     >
                       {sedangProses === p.order_id ? '…' : 'Tandai siap'}
+                    </button>
+                  )}
+                  {p.status === 'DIKEMBALIKAN' && (
+                    <button
+                      type="button"
+                      className="tombol-kecil"
+                      disabled={sedangProses === p.order_id}
+                      onClick={() => selesaikan(p.order_id)}
+                    >
+                      {sedangProses === p.order_id ? '…' : 'Selesaikan'}
                     </button>
                   )}
                   <Link to={`/pesanan/${p.order_id}`} className="tombol-kecil">
