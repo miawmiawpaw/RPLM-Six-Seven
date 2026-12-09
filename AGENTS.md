@@ -36,7 +36,7 @@ Sistem Informasi Rental Alat Camping — proyek kelompok UAS RPLM, 6 anggota.
 - Jangan hard-code credential. Gunakan placeholder `<ASK_USER>` dan ajukan
   **NEED CONFIRMATION** (§2 `workflow.md`).
 - Jangan mengubah keputusan ADR tanpa approval — termasuk ADR-09 (JavaScript),
-  ADR-10 (pessimistic locking), ADR-11 (Midtrans).
+  ADR-10 (pessimistic locking), ADR-11 (Xendit).
 - Jangan menjalankan `npm run db:reset` atau `knex migrate:rollback` tanpa bertanya.
 - Jangan commit `.env`.
 

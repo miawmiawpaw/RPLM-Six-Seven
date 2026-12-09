@@ -55,7 +55,7 @@
 
 ## P1 — Pembayaran
 
-- [ ] Konfigurasi Midtrans sandbox melalui environment variable.
+- [ ] Konfigurasi Xendit mode uji melalui environment variable.
 - [ ] Test pembuatan transaksi pembayaran.
 - [ ] Validasi signature webhook.
 - [ ] Test webhook sukses.

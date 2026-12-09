@@ -25,7 +25,7 @@ async function mulai() {
   const server = app.listen(config.port, () => {
     console.log(`[API] Berjalan di http://localhost:${config.port}`);
     console.log(`[API] Lingkungan: ${config.env}`);
-    console.log(`[API] Midtrans: ${config.midtrans.isProduction ? 'PRODUKSI' : 'sandbox'}`);
+    console.log(`[API] Pembayaran: ${config.payment.provider}`);
   });
 
   /** Penutupan rapi agar koneksi basis data tidak menggantung. */

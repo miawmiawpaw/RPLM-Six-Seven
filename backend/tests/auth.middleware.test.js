@@ -3,6 +3,9 @@ const assert = require('node:assert');
 const jwt = require('jsonwebtoken');
 
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'rahasia-uji-minimal-32-karakter-xxxxxxxx';
+process.env.PAYMENT_PROVIDER = 'midtrans';
+process.env.MIDTRANS_SERVER_KEY = process.env.MIDTRANS_SERVER_KEY || 'kunci-server-uji';
+process.env.MIDTRANS_CLIENT_KEY = process.env.MIDTRANS_CLIENT_KEY || 'kunci-klien-uji';
 const config = require('../src/config');
 const { authenticate } = require('../src/middleware/auth');
 

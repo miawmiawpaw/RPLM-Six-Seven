@@ -24,7 +24,7 @@ Belum diputuskan. Pemilik produk belum meneliti situs rental camping sejenis, ja
 
 ## Operating Context
 
-- Siklus pesanan: pelanggan memilih tanggal sewa, memesan alat atau paket, membayar lewat Midtrans (sandbox), petugas melakukan serah-terima dengan checklist, pengembalian dicek, denda dihitung bila ada.
+- Siklus pesanan: pelanggan memilih tanggal sewa, memesan alat atau paket, membayar lewat Xendit (mode uji), petugas melakukan serah-terima dengan checklist, pengembalian dicek, denda dihitung bila ada.
 - Pesanan yang tidak dibayar dalam 1x24 jam batal otomatis dan stoknya dilepas (REQ-4.4.3).
 - Ketersediaan hanya bermakna pada rentang tanggal tertentu, jadi dihitung saat kueri (ADR-02). Harga final dihitung backend, bukan frontend (ADR-04).
 - Email verifikasi akun dan atur ulang kata sandi dikirim lewat Mailtrap Email API.

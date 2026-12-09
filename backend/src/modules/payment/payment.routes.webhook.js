@@ -3,7 +3,7 @@ const service = require('./payment.service');
 const { asyncHandler } = require('../../utils/helpers');
 
 /**
- * Rute webhook Midtrans — REQ-4.4.2.
+ * Rute webhook gateway pembayaran (Xendit; Midtrans alternatif) — REQ-4.4.2.
  *
  * ⚠ BERKAS INI SENGAJA TERPISAH dari payment.routes.js.
  *

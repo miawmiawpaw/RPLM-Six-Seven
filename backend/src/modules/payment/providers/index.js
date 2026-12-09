@@ -5,6 +5,7 @@ const config = require('../../../config');
  * providers/midtrans.js, lalu satu baris di sini. Pilihan aktif dari PAYMENT_PROVIDER.
  */
 const DAFTAR = {
+  xendit: () => require('./xendit'),
   midtrans: () => require('./midtrans'),
 };
 

@@ -135,7 +135,7 @@ Keluaran yang benar:
 [SCHEDULER] Job terjadwal aktif (auto-cancel tiap 10 menit, pengingat harian 08:00 WIB).
 [API] Berjalan di http://localhost:3000
 [API] Lingkungan: development
-[API] Midtrans: sandbox
+[API] Pembayaran: xendit
 ```
 
 Bila muncul `ECONNREFUSED 127.0.0.1:3306` → MySQL belum jalan, ulangi langkah 1.
@@ -221,7 +221,7 @@ taskkill /F /PID <pid>
 Yang berikut **belum pernah diverifikasi terhadap layanan nyata**; jangan
 diasumsikan berfungsi saat demo:
 
-- **Pembayaran Midtrans** — masih memakai kunci sandbox contoh.
+- **Pembayaran Xendit** — isi `XENDIT_SECRET_KEY` dan `XENDIT_CALLBACK_TOKEN` (mode uji) di `.env`; webhook butuh URL publik (mis. ngrok).
 - **Pengiriman email** — SMTP belum dikonfigurasi; token verifikasi/reset
   ditampilkan di layar.
 - **Unggah media alat** — endpoint masih mengembalikan `501`.

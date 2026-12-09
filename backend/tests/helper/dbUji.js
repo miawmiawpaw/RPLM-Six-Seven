@@ -13,6 +13,7 @@ const dasar = process.env.DB_NAME || 'rental_alat_camping';
 process.env.DB_NAME = dasar.endsWith('_test') ? dasar : `${dasar}_test`;
 // Nilai palsu khusus tes; dotenv tidak menimpa variabel yang sudah ada.
 process.env.JWT_SECRET ||= 'rahasia-uji-minimal-32-karakter-xxxxxxxx';
+process.env.PAYMENT_PROVIDER = 'midtrans';
 process.env.MIDTRANS_SERVER_KEY ||= 'kunci-server-uji';
 process.env.MIDTRANS_CLIENT_KEY ||= 'kunci-klien-uji';
 // Tes TIDAK PERNAH boleh mengirim email sungguhan: kosongkan token dari .env (mailer hanya mencetak).

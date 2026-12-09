@@ -115,7 +115,7 @@ export default function DetailPesanan() {
     setPesanAksi(null);
     try {
       const hasil = await api.pembayaran.buat(orderId);
-      // Midtrans Snap mengembalikan token; panggil antarmuka pembayarannya.
+      // Xendit memberi redirect_url (halaman bayar); Midtrans Snap (alternatif) memberi token untuk popup.
       if (window.snap && hasil.data.token) {
         window.snap.pay(hasil.data.token, {
           onSuccess: () => muat(),

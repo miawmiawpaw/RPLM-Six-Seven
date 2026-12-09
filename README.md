@@ -24,7 +24,7 @@ Diputuskan dan terdokumentasi di `docs/architecture.md` §9:
 | Frontend | React.js (SPA, responsive) |
 | Backend | Node.js LTS + Express.js — **JavaScript** (ADR-09) |
 | Basis data | MySQL 8.0+ |
-| Payment gateway | **Midtrans** (ADR-11) |
+| Payment gateway | **Xendit** (ADR-11) |
 | Penguncian stok | Pesimistik — transaksi + `SELECT ... FOR UPDATE` (ADR-10) |
 
 Arsitektur: **monolit modular tiga lapisan**, dengan pemisahan
@@ -79,7 +79,7 @@ Vite mem-proxy `/api` ke `http://localhost:3000` (dapat diubah lewat
 ## Variabel Lingkungan
 
 Salin `.env.example` menjadi `.env`, lalu isi nilainya. Kunci penting:
-`DB_*` (koneksi MySQL), `JWT_SECRET`, `MIDTRANS_*`, dan `MAIL_*`.
+`DB_*` (koneksi MySQL), `JWT_SECRET`, `XENDIT_*`, dan `MAIL_*`.
 
 **Jangan pernah commit berkas `.env`.** Berkas itu sudah dikecualikan oleh `.gitignore`.
 

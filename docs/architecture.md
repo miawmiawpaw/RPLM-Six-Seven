@@ -228,17 +228,19 @@ Ini keputusan arsitektur paling konsekuensial di seluruh sistem.
 sering mengirim *raw body* yang signature-nya dihitung dari byte mentah. Bila parser JSON
 global sudah mengubahnya, verifikasi signature akan selalu gagal.
 
-**`[KEPUTUSAN: ADR-11]` Midtrans.** Konsekuensi konkret:
+**`[KEPUTUSAN: ADR-11, direvisi 9 Des 2026]` Xendit (Invoice API).** Konsekuensi konkret:
 
-- Signature diverifikasi memakai `order_id` + `status_code` + `gross_amount` + Server Key,
-  di-hash SHA-512 — **bukan** header `X-Signature`. Ini berbeda dari banyak gateway lain,
-  jadi jangan menyalin pola verifikasi dari tutorial umum.
-- Endpoint notifikasi Midtrans perlu didaftarkan pada dashboard Midtrans dan **hanya boleh
-  menerima dari IP notifikasi Midtrans**.
-- Nilai `order_id` yang dikirim ke Midtrans harus dapat dipetakan kembali ke pesanan kita
-  (`kode_pesanan`) — jangan mengandalkan `transaction_id` Midtrans sebagai kunci primer.
-- Kredensial terpisah untuk sandbox dan produksi: **Client Key** + **Server Key** (`SB-Mid-…`
-  vs `Mid-…`). Server Key **tidak pernah** dikirim ke frontend.
+- Backend membuat *invoice* dan mengembalikan `invoice_url`; pelanggan diarahkan ke halaman
+  bayar Xendit (tanpa popup/token di frontend). Masa berlaku invoice mengikuti `batas_pembayaran`.
+- Callback diverifikasi lewat header `x-callback-token` (token statis dari dashboard Xendit),
+  **bukan** tanda tangan body. Token dibandingkan dengan perbandingan waktu-tetap.
+- `external_id` yang dikirim ke Xendit = `kode_pesanan`; jangan mengandalkan `id` invoice sebagai
+  kunci primer. Status `PAID`/`SETTLED` → SUKSES, `EXPIRED` → KEDALUWARSA.
+- URL callback perlu didaftarkan di dashboard Xendit (event Invoices paid dan expired) dan harus
+  dapat dijangkau publik. Kredensial uji dan produksi dibedakan oleh jenis secret key
+  (`xnd_development_…` vs `xnd_production_…`). Secret key **tidak pernah** dikirim ke frontend.
+- Midtrans tetap tersedia sebagai penyedia alternatif lewat `PAYMENT_PROVIDER=midtrans`
+  (pola signature SHA-512 `order_id`+`status_code`+`gross_amount`+Server Key).
 
 ### 4.3 Scheduler (Job Terjadwal) — `REQ-4.4.3`, `REQ-4.5.5`
 
@@ -388,17 +390,16 @@ Internet
 
 | Lingkungan | Fungsi | Basis Data |
 | --- | --- | --- |
-| **development** | Kerja lokal | MySQL lokal; Midtrans **sandbox** |
-| **staging** | Uji sebelum rilis `[USULAN]` | Salinan skema; Midtrans **sandbox** |
-| **production** | Melayani pengguna | MySQL produksi; Midtrans **produksi** |
+| **development** | Kerja lokal | MySQL lokal; Xendit **mode uji** |
+| **staging** | Uji sebelum rilis `[USULAN]` | Salinan skema; Xendit **mode uji** |
+| **production** | Melayani pengguna | MySQL produksi; Xendit **produksi** |
 
-**`[KEPUTUSAN: ADR-11]` Midtrans — pemisahan kredensial antar-lingkungan:**
+**`[KEPUTUSAN: ADR-11]` Xendit — pemisahan kredensial antar-lingkungan:**
 
 | Variabel | Development | Production |
 | --- | --- | --- |
-| `MIDTRANS_SERVER_KEY` | `SB-Mid-server-…` | `Mid-server-…` |
-| `MIDTRANS_CLIENT_KEY` | `SB-Mid-client-…` | `Mid-client-…` |
-| `MIDTRANS_IS_PRODUCTION` | `false` | `true` |
+| `XENDIT_SECRET_KEY` | `xnd_development_…` | `xnd_production_…` |
+| `XENDIT_CALLBACK_TOKEN` | token mode Test | token mode Live |
 
 Awalan `SB-` adalah penanda sandbox. Kesalahan paling umum: kunci sandbox ikut ter-deploy
 ke produksi sehingga pembayaran nyata tidak pernah terkonfirmasi — dan gejalanya menyesatkan,
@@ -448,7 +449,7 @@ pengujian manual sesekali.
 | ADR-08 | Transisi state ditegakkan di service layer | UI tidak dapat dipercaya | Service jadi tempat aturan berkumpul |
 | **ADR-09** | **JavaScript** (bukan TypeScript) | **Diputuskan pemilik produk, 28 Sep 2026** | Tanpa pemeriksaan tipe statis: wajib JSDoc pada service, konstanta status bekukan (frozen object) untuk mencegah salah ketik, dan validasi runtime di batas API |
 | **ADR-10** | **Penguncian stok pesimistik** — transaksi + `SELECT ... FOR UPDATE` | **Diputuskan pemilik produk, 28 Sep 2026**; `OBJ-02` menuntut nol *double-booking* | Ada penantian singkat saat rebutan; kueri ketersediaan harus berada di dalam transaksi yang sama dengan pembuatan reservasi; transaksi wajib pendek |
-| **ADR-11** | **Midtrans** sebagai payment gateway | **Diputuskan pemilik produk, 28 Sep 2026** | Bergantung pada SDK & format webhook Midtrans; signature diverifikasi menurut spesifikasi Midtrans; kredensial sandbox dan produksi wajib dipisah |
+| **ADR-11** | **Xendit** (Invoice API) sebagai payment gateway; semula Midtrans | **Diputuskan 28 Sep 2026 (Midtrans); diganti ke Xendit oleh pemilik produk, 9 Des 2026** karena akun Midtrans tidak dapat diakses | Bergantung pada format invoice & callback Xendit; callback diverifikasi lewat `x-callback-token`; kredensial uji dan produksi wajib dipisah; Midtrans tetap tersedia lewat `PAYMENT_PROVIDER` |
 | **ADR-12** | **Knex** untuk migrasi & query builder | **Diputuskan 28 Sep 2026**; ADR-10 menuntut transaksi eksplisit + `FOR UPDATE`, dan Knex mendukungnya matang sementara SQL tetap terbaca | SQL ditulis eksplisit di `repository/`; migrasi berversi di `migrations/`; tidak memakai ORM penuh |
 | **ADR-13** | **Object storage (S3-compatible)** untuk media alat | **Diputuskan 28 Sep 2026**; `REQ-4.3.1` menuntut video — berkas besar tidak cocok di disk VPS | Butuh kredensial penyedia object storage; unggahan tidak boleh melewati proses backend untuk berkas besar (gunakan *presigned URL*) |
 | **ADR-14** | **JWT: akses 15 menit · refresh 7 hari · reset 30 menit** | **Diputuskan 28 Sep 2026**; `REQ-5.3` menuntut masa berlaku "terbatas" yang belum punya angka, sehingga tidak testable | Perlu mekanisme *refresh* dan pencabutan token saat logout/reset kata sandi |
@@ -469,7 +470,7 @@ Diputuskan pemilik produk pada 28 September 2026, seluruhnya sudah dipindahkan k
 | --- | --- | --- |
 | Bahasa: JavaScript atau TypeScript? | JavaScript | ADR-09 |
 | Strategi penguncian stok? | Pesimistik — transaksi + `SELECT ... FOR UPDATE` | ADR-10 |
-| Payment gateway mana? | Midtrans | ADR-11 |
+| Payment gateway mana? | Xendit (semula Midtrans) | ADR-11 |
 | Pustaka migrasi & query? | Knex | ADR-12 |
 | Penyimpanan media (foto/video)? | Object storage (S3-compatible) | ADR-13 |
 | Masa berlaku JWT? | Akses 15 mnt · refresh 7 hari · reset 30 mnt | ADR-14 |

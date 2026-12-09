@@ -113,7 +113,7 @@ AI wajib meminta konfirmasi SEBELUM menjalankan.
 - Mengganti stack (§9 `docs/architecture.md`).
 - Mengganti basis data dari MySQL 8.0+.
 - Mengubah pola `routes → controller → service → repository`.
-- Mengganti payment gateway dari Midtrans (ADR-11).
+- Mengganti payment gateway dari Xendit (ADR-11).
 - Mengubah mekanisme penguncian stok dari transaksi + `SELECT ... FOR UPDATE` (ADR-10).
 - Mengubah bahasa backend dari JavaScript (ADR-09).
 - Menambahkan service pihak ketiga yang menjadi dependency utama.
@@ -151,7 +151,7 @@ AI **WAJIB meminta konfirmasi terlebih dahulu** sebelum membuat, mengubah, meres
 - Cloud credential.
 - Environment secret.
 - OAuth client secret.
-- Credential Midtrans (server key / client key).
+- Credential Xendit (secret key / callback token).
 - JWT secret.
 - Default username/password.
 - Seed user atau akun dummy yang memiliki akses nyata (`backend/seeds/`).
@@ -163,7 +163,7 @@ AI boleh membuat **placeholder** yang jelas tidak valid:
 ```text
 DB_USERNAME=<ASK_USER>
 DB_PASSWORD=<ASK_USER>
-MIDTRANS_SERVER_KEY=<ASK_USER>
+XENDIT_SECRET_KEY=<ASK_USER>
 JWT_SECRET=<ASK_USER>
 ```
 
@@ -206,7 +206,7 @@ Jika user belum menentukan password, AI **tidak boleh menganggap password terten
 - Melakukan deployment production.
 - Publish ke store/marketplace.
 - Mengirim notifikasi nyata ke user (email/SMS/WhatsApp).
-- **Menjalankan transaksi Midtrans ke mode production/sandbox dengan data nyata.**
+- **Menjalankan transaksi Xendit ke mode production/sandbox dengan data nyata.**
 - Membuat perubahan permanen di layanan eksternal.
 
 ### Destructive Actions
@@ -448,7 +448,7 @@ Hal-hal berikut sudah diputuskan dan **tidak boleh diubah tanpa konfirmasi ekspl
 
 - **ADR-09** — Backend memakai **JavaScript**, bukan TypeScript.
 - **ADR-10** — Penguncian stok memakai **transaksi + `SELECT ... FOR UPDATE`** (pesimistik).
-- **ADR-11** — Payment gateway: **Midtrans**.
+- **ADR-11** — Payment gateway: **Xendit** (semula Midtrans).
 - **ADR-16** — Frontend: **Vite + React SPA**.
 - **§10.2 `docs/architecture.md`** — keputusan yang masih tertunda; jangan diasumsikan selesai.
 - Node.js **>= 20** (dari `backend/package.json`).

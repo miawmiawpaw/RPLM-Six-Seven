@@ -25,6 +25,7 @@ function required(key, fallback) {
 
 const env = process.env.NODE_ENV || 'development';
 const isProduction = env === 'production';
+const PENYEDIA_BAYAR = (process.env.PAYMENT_PROVIDER || 'xendit').toLowerCase();
 
 const config = {
   env,
@@ -50,15 +51,22 @@ const config = {
     resetExpiresIn: process.env.JWT_RESET_EXPIRES_IN || '30m',
   },
 
-  // Penyedia pembayaran aktif (lihat src/modules/payment/providers). Baku: midtrans (ADR-11).
+  // Penyedia pembayaran aktif (lihat src/modules/payment/providers). Baku: xendit (ADR-11, direvisi).
   payment: {
-    provider: (process.env.PAYMENT_PROVIDER || 'midtrans').toLowerCase(),
+    provider: PENYEDIA_BAYAR,
   },
 
-  // ADR-11 — Midtrans. Kredensial berbeda antara sandbox dan produksi.
+  // ADR-11 — Xendit (Invoice API). Mode uji/produksi ditentukan oleh jenis secret key
+  // (xnd_development_… vs xnd_production_…); callback diverifikasi lewat header x-callback-token.
+  xendit: {
+    secretKey: PENYEDIA_BAYAR === 'xendit' ? required('XENDIT_SECRET_KEY') : process.env.XENDIT_SECRET_KEY || '',
+    callbackToken: PENYEDIA_BAYAR === 'xendit' ? required('XENDIT_CALLBACK_TOKEN') : process.env.XENDIT_CALLBACK_TOKEN || '',
+  },
+
+  // Midtrans tetap tersedia sebagai penyedia alternatif (PAYMENT_PROVIDER=midtrans).
   midtrans: {
-    serverKey: required('MIDTRANS_SERVER_KEY'),
-    clientKey: required('MIDTRANS_CLIENT_KEY'),
+    serverKey: PENYEDIA_BAYAR === 'midtrans' ? required('MIDTRANS_SERVER_KEY') : process.env.MIDTRANS_SERVER_KEY || '',
+    clientKey: PENYEDIA_BAYAR === 'midtrans' ? required('MIDTRANS_CLIENT_KEY') : process.env.MIDTRANS_CLIENT_KEY || '',
     isProduction: process.env.MIDTRANS_IS_PRODUCTION === 'true',
   },
 

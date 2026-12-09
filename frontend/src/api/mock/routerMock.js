@@ -612,12 +612,12 @@ function pembayaranBuat(body) {
     order_id: pesanan.order_id,
     kode_pesanan: pesanan.kode_pesanan,
     jumlah: Number(pesanan.total_akhir),
-    // Mode mock tidak menyambung ke Midtrans; halaman pembayaran hanya membaca
+    // Mode mock tidak menyambung ke Xendit; halaman pembayaran hanya membaca
     // `token`/`redirect_url` bila ada, jadi keduanya dikosongkan dengan jujur.
     token: null,
     redirect_url: null,
     mode_mock: true,
-    pesan_mock: 'Pembayaran mock: tidak ada transaksi Midtrans yang dibuat. Gunakan tombol "Tandai sudah dibayar" untuk melanjutkan alur.',
+    pesan_mock: 'Pembayaran mock: tidak ada transaksi Xendit yang dibuat. Gunakan tombol "Tandai sudah dibayar" untuk melanjutkan alur.',
   });
 }
 

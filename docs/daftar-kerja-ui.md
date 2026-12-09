@@ -5,7 +5,7 @@ Diurutkan menurut dampak ke demo/pengumpulan UAS, lalu risiko, lalu usaha. Statu
 ## P0 — Wajib sebelum demo
 | # | Pekerjaan | Status |
 |---|---|---|
-| 1 | Uji alur nyata dengan backend (bukan mock): daftar, verifikasi email, sewa, bayar, serah-terima, denda | Belum (butuh `npm run migrate` + kunci email/Midtrans dari tim) |
+| 1 | Uji alur nyata dengan backend (bukan mock): daftar, verifikasi email, sewa, bayar, serah-terima, denda | Belum (butuh `npm run migrate` + kunci email/Xendit dari tim) |
 | 2 | Halaman Syarat & Ketentuan dan Kebijakan Privasi (tautan footer) | Selesai, isi merangkum SRS; perlu ditinjau tim |
 | 3 | Sapuan visual halaman Petugas dan admin di HP/desktop setelah restyle | Selesai untuk overflow 320px; tinjauan visual manual tetap disarankan |
 
@@ -30,4 +30,4 @@ Diurutkan menurut dampak ke demo/pengumpulan UAS, lalu risiko, lalu usaha. Statu
 | 15 | Uji landscape dan tablet | Selesai (768px, 812×375 landscape, 1026px admin) |
 
 ## Di luar UI
-Pencabutan token, penyimpanan unggahan file, integrasi API dosen, dan uji email/Midtrans asli.
+Pencabutan token, penyimpanan unggahan file, integrasi API dosen, dan uji email/Xendit asli.
